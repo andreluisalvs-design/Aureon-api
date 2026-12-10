@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\LancamentoRequest;
+use App\Models\Empresa;
+use App\Services\LancamentoService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+class LancamentoController extends Controller
+{
+    public function __construct(private LancamentoService $servico) {}
+
+    /** Filtros opcionais: fornecedor_id, inicio e fim (lançamentos que cruzam o intervalo). */
+    public function index(Request $request, Empresa $empresa): JsonResponse
+    {
+        $filtros = $request->validate([
+            'fornecedor_id' => ['nullable', 'uuid'],
+            'inicio' => ['nullable', 'date_format:Y-m-d'],
+            'fim' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $lancamentos = $empresa->lancamentos()
+            ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('fornecedor_id', $id))
+            ->when($filtros['inicio'] ?? null, fn ($q, $data) => $q->where('periodo_fim', '>=', $data))
+            ->when($filtros['fim'] ?? null, fn ($q, $data) => $q->where('periodo_inicio', '<=', $data))
+            ->orderByDesc('periodo_fim')
+            ->orderByDesc('created_at')
+            ->get();
+
+        return response()->json($lancamentos);
+    }
+
+    public function store(LancamentoRequest $request, Empresa $empresa): JsonResponse
+    {
+        return response()->json($this->servico->salvar($empresa, $request->validated()), 201);
+    }
+
+    public function show(Empresa $empresa, string $lancamento): JsonResponse
+    {
+        return response()->json($empresa->lancamentos()->findOrFail($lancamento));
+    }
+
+    public function update(LancamentoRequest $request, Empresa $empresa, string $lancamento): JsonResponse
+    {
+        $modelo = $empresa->lancamentos()->findOrFail($lancamento);
+
+        return response()->json($this->servico->salvar($empresa, $request->validated(), $modelo));
+    }
+
+    public function destroy(Empresa $empresa, string $lancamento): Response
+    {
+        $this->servico->excluir($empresa, $empresa->lancamentos()->findOrFail($lancamento));
+
+        return response()->noContent();
+    }
+}

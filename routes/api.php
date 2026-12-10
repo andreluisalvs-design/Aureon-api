@@ -1,0 +1,96 @@
+<?php
+
+use App\Http\Controllers\Api\AbatimentoDespesaController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BancoController;
+use App\Http\Controllers\Api\CategoriaDespesaController;
+use App\Http\Controllers\Api\DespesaController;
+use App\Http\Controllers\Api\EmpresaBancoController;
+use App\Http\Controllers\Api\EmpresaController;
+use App\Http\Controllers\Api\FechamentoController;
+use App\Http\Controllers\Api\FormaPagamentoController;
+use App\Http\Controllers\Api\FornecedorController;
+use App\Http\Controllers\Api\LancamentoController;
+use App\Http\Controllers\Api\PagamentoDespesaController;
+use App\Http\Controllers\Api\PainelController;
+use App\Http\Controllers\Api\PermissaoPerfilController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::post('logout', [AuthController::class, 'logout']);
+    Route::get('me', [AuthController::class, 'me']);
+
+    // Catálogo global de bancos
+    Route::get('bancos', [BancoController::class, 'index']);
+    Route::middleware('can:master')->group(function () {
+        Route::post('bancos', [BancoController::class, 'store']);
+        Route::put('bancos/{banco}', [BancoController::class, 'update']);
+
+        // Cadastro global de empresas
+        Route::apiResource('empresas', EmpresaController::class);
+        Route::get('painel/empresas', [PainelController::class, 'empresas']);
+    });
+
+    /** Middleware que exige uma permissão do catálogo (o literal vai entre aspas para o `can`). */
+    $permissao = fn (string $chave): string => "can:executar,empresa,'{$chave}'";
+
+    // Tudo abaixo é isolado por empresa
+    Route::prefix('empresas/{empresa}')
+        ->middleware('can:acessar,empresa')
+        ->group(function () use ($permissao) {
+            // Leitura: qualquer usuário com acesso à empresa
+            Route::get('painel', [PainelController::class, 'show']);
+            Route::get('fornecedores', [FornecedorController::class, 'index']);
+            Route::get('fornecedores/{fornecedor}', [FornecedorController::class, 'show']);
+            Route::get('lancamentos', [LancamentoController::class, 'index']);
+            Route::get('lancamentos/{lancamento}', [LancamentoController::class, 'show']);
+            Route::get('despesas', [DespesaController::class, 'index']);
+            Route::get('despesas/{despesa}', [DespesaController::class, 'show']);
+            Route::get('categorias-despesas', [CategoriaDespesaController::class, 'index']);
+            Route::get('formas-pagamento', [FormaPagamentoController::class, 'index']);
+            Route::get('bancos', [EmpresaBancoController::class, 'index']);
+
+            // Ações liberadas por permissão: administrador e master sempre; operador e
+            // consulta conforme o que o administrador concedeu ao perfil na empresa.
+            Route::post('fornecedores', [FornecedorController::class, 'store'])
+                ->middleware($permissao('incluir_fornecedores'));
+            Route::put('fornecedores/{fornecedor}', [FornecedorController::class, 'update'])
+                ->middleware($permissao('editar_fornecedores'));
+            Route::post('lancamentos', [LancamentoController::class, 'store'])
+                ->middleware($permissao('incluir_lancamentos'));
+            Route::put('lancamentos/{lancamento}', [LancamentoController::class, 'update'])
+                ->middleware($permissao('alterar_lancamentos'));
+            Route::delete('lancamentos/{lancamento}', [LancamentoController::class, 'destroy'])
+                ->middleware($permissao('alterar_lancamentos'));
+            Route::post('despesas', [DespesaController::class, 'store'])
+                ->middleware($permissao('incluir_despesas'));
+            Route::put('despesas/{despesa}', [DespesaController::class, 'update'])
+                ->middleware($permissao('alterar_despesas'));
+            Route::put('despesas/{despesa}/pagamento', [PagamentoDespesaController::class, 'update'])
+                ->middleware($permissao('registrar_pagamentos'));
+            Route::put('despesas/{despesa}/abatimento', [AbatimentoDespesaController::class, 'update'])
+                ->middleware($permissao('autorizar_abatimentos'));
+
+            // Configurações e permissões dos perfis: administrador (ou master)
+            Route::middleware('can:administrar,empresa')->group(function () {
+                Route::post('categorias-despesas', [CategoriaDespesaController::class, 'store']);
+                Route::put('categorias-despesas/{categoria}', [CategoriaDespesaController::class, 'update']);
+                Route::post('formas-pagamento', [FormaPagamentoController::class, 'store']);
+                Route::put('formas-pagamento/{forma}', [FormaPagamentoController::class, 'update']);
+                Route::put('bancos/{banco}', [EmpresaBancoController::class, 'update']);
+                Route::get('permissoes', [PermissaoPerfilController::class, 'index']);
+                Route::put('permissoes', [PermissaoPerfilController::class, 'update']);
+            });
+
+            // Fechamento mensal
+            Route::middleware($permissao('consultar_fechamentos'))->group(function () {
+                Route::get('fechamentos', [FechamentoController::class, 'index']);
+                Route::get('fechamentos/previa', [FechamentoController::class, 'previa']);
+                Route::get('fechamentos/{fechamento}', [FechamentoController::class, 'show']);
+            });
+            Route::post('fechamentos', [FechamentoController::class, 'store'])
+                ->middleware($permissao('efetivar_fechamentos'));
+        });
+});

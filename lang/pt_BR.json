@@ -1,0 +1,8 @@
+{
+    "This action is unauthorized.": "Você não tem permissão para realizar esta ação.",
+    "Unauthenticated.": "Sessão expirada ou inválida. Entre novamente.",
+    "Not Found": "Registro não encontrado.",
+    "Too Many Attempts.": "Muitas tentativas. Aguarde um instante e tente novamente.",
+    "(and :count more error)": "(e mais :count erro)",
+    "(and :count more errors)": "(e mais :count erros)"
+}

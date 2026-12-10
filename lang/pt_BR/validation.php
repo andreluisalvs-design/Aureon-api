@@ -1,0 +1,63 @@
+<?php
+
+return [
+    'after_or_equal' => 'O campo :attribute deve ser uma data igual ou posterior a :date.',
+    'boolean' => 'O campo :attribute deve ser verdadeiro ou falso.',
+    'date' => 'O campo :attribute deve ser uma data válida.',
+    'date_format' => 'O campo :attribute deve estar no formato :format.',
+    'decimal' => 'O campo :attribute deve ter no máximo :decimal casas decimais.',
+    'email' => 'O campo :attribute deve ser um e-mail válido.',
+    'exists' => 'O valor selecionado para :attribute é inválido.',
+    'gt' => [
+        'numeric' => 'O campo :attribute deve ser maior que :value.',
+    ],
+    'in' => 'O valor selecionado para :attribute é inválido.',
+    'max' => [
+        'numeric' => 'O campo :attribute não pode ser maior que :max.',
+        'string' => 'O campo :attribute não pode ter mais de :max caracteres.',
+    ],
+    'min' => [
+        'numeric' => 'O campo :attribute deve ser no mínimo :min.',
+        'string' => 'O campo :attribute deve ter no mínimo :min caracteres.',
+    ],
+    'numeric' => 'O campo :attribute deve ser um número.',
+    'regex' => 'O formato do campo :attribute é inválido.',
+    'required' => 'O campo :attribute é obrigatório.',
+    'required_if' => 'O campo :attribute é obrigatório quando :other for :value.',
+    'string' => 'O campo :attribute deve ser um texto.',
+    'unique' => 'O valor informado para :attribute já está em uso.',
+    'uuid' => 'O campo :attribute deve ser um identificador válido.',
+
+    'attributes' => [
+        'ativo' => 'ativo',
+        'beneficiario' => 'beneficiário',
+        'categoria_id' => 'categoria',
+        'codigo' => 'código',
+        'competencia' => 'competência',
+        'creditos' => 'créditos',
+        'dados_bancarios' => 'dados bancários',
+        'data_competencia' => 'data de competência',
+        'data_pagamento' => 'data de pagamento',
+        'data_vencimento' => 'data de vencimento',
+        'descontos' => 'descontos',
+        'descricao' => 'descrição',
+        'email' => 'e-mail',
+        'forma_pagamento_id' => 'forma de pagamento',
+        'fornecedor_id' => 'fornecedor',
+        'nome' => 'nome',
+        'observacoes' => 'observações',
+        'password' => 'senha',
+        'periodo_fim' => 'fim do período',
+        'periodo_inicio' => 'início do período',
+        'preco_litro' => 'preço por litro',
+        'quantidade_litros' => 'quantidade de litros',
+        'regra_abatimento' => 'regra de abatimento',
+        'telefone' => 'telefone',
+        'tipo' => 'tipo',
+        'valor' => 'valor',
+    ],
+
+    'values' => [
+        'status' => ['pago' => 'pago'],
+    ],
+];
