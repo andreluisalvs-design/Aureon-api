@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\LancamentoController;
 use App\Http\Controllers\Api\PagamentoDespesaController;
 use App\Http\Controllers\Api\PainelController;
 use App\Http\Controllers\Api\PermissaoPerfilController;
+use App\Http\Controllers\Api\RelatorioController;
+use App\Http\Controllers\Api\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -30,6 +32,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
         // Cadastro global de empresas
         Route::apiResource('empresas', EmpresaController::class);
+
+        // Cadastro global de usuários (sem exclusão: inativa-se)
+        Route::apiResource('usuarios', UsuarioController::class)->except('destroy');
         Route::get('painel/empresas', [PainelController::class, 'empresas']);
     });
 
@@ -42,6 +47,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
         ->group(function () use ($permissao) {
             // Leitura: qualquer usuário com acesso à empresa
             Route::get('painel', [PainelController::class, 'show']);
+
+            // Relatórios: abertos a quem acessa a empresa (alguns exigem permissão própria)
+            Route::get('relatorios', [RelatorioController::class, 'index']);
+            Route::get('relatorios/{relatorio}', [RelatorioController::class, 'show']);
             Route::get('fornecedores', [FornecedorController::class, 'index']);
             Route::get('fornecedores/{fornecedor}', [FornecedorController::class, 'show']);
             Route::get('lancamentos', [LancamentoController::class, 'index']);

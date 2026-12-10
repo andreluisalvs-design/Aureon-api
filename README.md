@@ -62,10 +62,16 @@ GET    /bancos                     catálogo global
 POST   /bancos | PUT /bancos/{id}  (master)
 GET|POST /empresas | GET|PUT|DELETE /empresas/{id}  (master; exclui só sem vínculos)
 GET    /painel/empresas            (master) litros e fechamento do ciclo anterior por empresa
+GET|POST /usuarios | GET|PUT /usuarios/{id}  (master) {name, email, password, master, ativo, vinculos: [{empresa_id, perfil, ativo}]}
+                                    sem exclusão: inativar encerra as sessões; senha vazia no PUT mantém a atual
 
 /empresas/{empresa}/...
   GET            painel                  ?ciclos=3|6|12 → indicadores, série por ciclo, rankings
                                          (bloco fechamentos só com consultar_fechamentos)
+  GET            relatorios              catálogo visível ao usuário, com os filtros de cada relatório
+  GET            relatorios/{chave}      ?formato=json|pdf|xlsx&<filtros> → prévia, PDF (dompdf) ou planilha (openspout)
+                                         producao-fornecedores, lancamentos, despesas, despesas-categoria,
+                                         contas-a-pagar, fornecedores; fechamento-mensal exige consultar_fechamentos
   GET|POST       fornecedores            ?busca=&somente_ativos=1
   GET|PUT        fornecedores/{id}
   GET|POST       lancamentos             ?fornecedor_id=&inicio=&fim=
