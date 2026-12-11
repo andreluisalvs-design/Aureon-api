@@ -27,6 +27,7 @@ class LancamentoRequest extends RequisicaoEmpresa
                     ->ignore($this->route('lancamento')),
             ],
             'periodo_inicio' => ['required', 'date_format:Y-m-d'],
+            'centro_custo_id' => ['nullable', 'uuid'],
             'periodo_fim' => ['required', 'date_format:Y-m-d', 'after_or_equal:periodo_inicio'],
             'quantidade_litros' => ['required', 'numeric', 'min:0', 'max:99999999999', 'decimal:0,3'],
             'preco_litro' => ['required', 'numeric', 'min:0', 'max:99999999', 'decimal:0,4'],

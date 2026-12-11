@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AbatimentoDespesaController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BancoController;
 use App\Http\Controllers\Api\CategoriaDespesaController;
+use App\Http\Controllers\Api\CentroCustoController;
+use App\Http\Controllers\Api\ContaBancariaController;
 use App\Http\Controllers\Api\DespesaController;
 use App\Http\Controllers\Api\EmpresaBancoController;
 use App\Http\Controllers\Api\EmpresaController;
@@ -60,6 +62,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::get('categorias-despesas', [CategoriaDespesaController::class, 'index']);
             Route::get('formas-pagamento', [FormaPagamentoController::class, 'index']);
             Route::get('bancos', [EmpresaBancoController::class, 'index']);
+            Route::middleware($permissao('visualizar_contas_bancarias'))->group(function () {
+                Route::get('contas-bancarias', [ContaBancariaController::class, 'index']);
+                Route::get('contas-bancarias/{conta}', [ContaBancariaController::class, 'show'])->whereUuid('conta');
+            });
+            Route::middleware($permissao('visualizar_centros_custos'))->group(function () {
+                Route::get('centros-custos', [CentroCustoController::class, 'index']);
+                Route::get('centros-custos/{centro}', [CentroCustoController::class, 'show'])->whereUuid('centro');
+            });
 
             // Ações liberadas por permissão: administrador e master sempre; operador e
             // consulta conforme o que o administrador concedeu ao perfil na empresa.
@@ -89,6 +99,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::post('formas-pagamento', [FormaPagamentoController::class, 'store']);
                 Route::put('formas-pagamento/{forma}', [FormaPagamentoController::class, 'update']);
                 Route::put('bancos/{banco}', [EmpresaBancoController::class, 'update']);
+                Route::post('contas-bancarias', [ContaBancariaController::class, 'store']);
+                Route::put('contas-bancarias/{conta}', [ContaBancariaController::class, 'update'])->whereUuid('conta');
+                Route::post('centros-custos', [CentroCustoController::class, 'store']);
+                Route::put('centros-custos/{centro}', [CentroCustoController::class, 'update'])->whereUuid('centro');
                 Route::get('permissoes', [PermissaoPerfilController::class, 'index']);
                 Route::put('permissoes', [PermissaoPerfilController::class, 'update']);
             });

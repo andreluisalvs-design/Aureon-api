@@ -18,6 +18,9 @@ enum Permissao: string
     case AutorizarAbatimentos = 'autorizar_abatimentos';
     case ConsultarFechamentos = 'consultar_fechamentos';
     case EfetivarFechamentos = 'efetivar_fechamentos';
+    case VisualizarDadosBancariosFornecedores = 'visualizar_dados_bancarios_fornecedores';
+    case VisualizarContasBancarias = 'visualizar_contas_bancarias';
+    case VisualizarCentrosCustos = 'visualizar_centros_custos';
 
     /** Perfis cujas permissões o administrador configura. */
     public const PERFIS_CONFIGURAVEIS = ['operador', 'consulta'];
@@ -27,6 +30,9 @@ enum Permissao: string
         return match ($this) {
             self::IncluirFornecedores => 'Incluir fornecedores',
             self::EditarFornecedores => 'Editar fornecedores',
+            self::VisualizarDadosBancariosFornecedores => 'Visualizar dados bancários de fornecedores',
+            self::VisualizarContasBancarias => 'Visualizar contas bancárias',
+            self::VisualizarCentrosCustos => 'Visualizar centros de custos',
             self::IncluirLancamentos => 'Incluir lançamentos',
             self::AlterarLancamentos => 'Alterar e excluir lançamentos salvos',
             self::IncluirDespesas => 'Incluir despesas',
@@ -43,11 +49,14 @@ enum Permissao: string
         return match ($this) {
             self::IncluirFornecedores => 'Cadastrar novos produtores.',
             self::EditarFornecedores => 'Mudar dados, preço por litro e situação de fornecedores.',
+            self::VisualizarDadosBancariosFornecedores => 'Consultar PIX e dados bancários no cadastro de fornecedores.',
+            self::VisualizarContasBancarias => 'Consultar as contas da empresa com os dados bancários mascarados.',
+            self::VisualizarCentrosCustos => 'Consultar os centros de custos da empresa.',
             self::IncluirLancamentos => 'Registrar os litros entregues por período.',
             self::AlterarLancamentos => 'Corrigir ou excluir lançamentos já registrados.',
             self::IncluirDespesas => 'Registrar novas despesas.',
-            self::AlterarDespesas => 'Corrigir despesas já registradas, inclusive desfazer pagamento e cancelar.',
-            self::RegistrarPagamentos => 'Informar ou corrigir data e forma de pagamento, sem desfazer o pagamento.',
+            self::AlterarDespesas => 'Corrigir ou cancelar despesas já registradas. Mudanças no pagamento exigem permissão adicional.',
+            self::RegistrarPagamentos => 'Registrar e corrigir pagamentos. Desfazer um pagamento também exige permissão para alterar a despesa.',
             self::AutorizarAbatimentos => 'Autorizar ou revogar o abatimento de despesas de confirmação manual.',
             self::ConsultarFechamentos => 'Ver prévias, histórico e valores pagos nos fechamentos.',
             self::EfetivarFechamentos => 'Efetivar o fechamento mensal. Exige consultar fechamentos.',
@@ -57,10 +66,11 @@ enum Permissao: string
     public function grupo(): string
     {
         return match ($this) {
-            self::IncluirFornecedores, self::EditarFornecedores => 'Fornecedores',
+            self::IncluirFornecedores, self::EditarFornecedores, self::VisualizarDadosBancariosFornecedores => 'Fornecedores',
             self::IncluirLancamentos, self::AlterarLancamentos => 'Lançamentos',
             self::IncluirDespesas, self::AlterarDespesas, self::RegistrarPagamentos, self::AutorizarAbatimentos => 'Despesas',
             self::ConsultarFechamentos, self::EfetivarFechamentos => 'Fechamento mensal',
+            self::VisualizarContasBancarias, self::VisualizarCentrosCustos => 'Financeiro',
         };
     }
 

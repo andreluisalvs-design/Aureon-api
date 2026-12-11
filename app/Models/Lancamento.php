@@ -15,8 +15,10 @@ class Lancamento extends Model
 
     protected $fillable = [
         'fornecedor_id', 'periodo_inicio', 'periodo_fim', 'quantidade_litros',
-        'preco_litro', 'creditos', 'descontos', 'observacoes',
+        'preco_litro', 'creditos', 'descontos', 'observacoes', 'centro_custo_id',
     ];
+
+    protected $hidden = ['centro_custo_id'];
 
     protected function casts(): array
     {
@@ -38,5 +40,10 @@ class Lancamento extends Model
     public function fornecedor(): BelongsTo
     {
         return $this->belongsTo(Fornecedor::class);
+    }
+
+    public function centroCusto(): BelongsTo
+    {
+        return $this->belongsTo(CentroCusto::class, 'centro_custo_id');
     }
 }

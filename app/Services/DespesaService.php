@@ -18,12 +18,16 @@ class DespesaService
         'valor', 'fornecedor_id', 'categoria_id', 'data_competencia', 'descricao', 'status',
     ];
 
+    public function __construct(private ClassificacaoCentroCusto $classificacao) {}
+
     public function salvar(Empresa $empresa, User $usuario, array $dados, ?Despesa $despesa = null): Despesa
     {
         return DB::transaction(function () use ($empresa, $usuario, $dados, $despesa) {
             $empresa->travar();
 
-            $despesa ??= $empresa->despesas()->make();
+            $despesa = $despesa?->exists
+                ? $empresa->despesas()->lockForUpdate()->findOrFail($despesa->getKey())
+                : $empresa->despesas()->make();
 
             if ($despesa->exists && $despesa->fechamento()->exists()) {
                 throw new RegraNegocioException('Esta despesa está vinculada a um fechamento e não pode ser alterada ou excluída.');
@@ -42,6 +46,18 @@ class DespesaService
             }
 
             $despesa->fill($dados);
+
+            $envolvePagamento = $despesa->status === 'pago' || $despesa->getOriginal('status') === 'pago';
+            if ($envolvePagamento
+                && $despesa->isDirty(['status', 'data_pagamento', 'forma_pagamento_id'])
+                && Gate::forUser($usuario)->denies('executar', [$empresa, Permissao::RegistrarPagamentos])) {
+                throw new RegraNegocioException('Usuário sem permissão para registrar ou alterar pagamentos.', status: 403);
+            }
+
+            $this->classificacao->validar($empresa, $usuario, $despesa);
+            if ($envolvePagamento && array_key_exists('centro_custo_bloqueado', $despesa->getAttributes())) {
+                $despesa->centro_custo_bloqueado = true;
+            }
 
             $categoria = $empresa->categoriasDespesas()->findOrFail($despesa->categoria_id);
 
@@ -93,7 +109,7 @@ class DespesaService
         }
 
         return $this->salvar($empresa, $usuario, [
-            ...$despesa->only($despesa->getFillable()),
+            ...$despesa->only(array_diff($despesa->getFillable(), ['centro_custo_id'])),
             'status' => 'pago',
             'data_pagamento' => $pagamento['data_pagamento'],
             'forma_pagamento_id' => $pagamento['forma_pagamento_id'] ?? null,

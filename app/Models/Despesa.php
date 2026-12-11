@@ -19,11 +19,11 @@ class Despesa extends Model
     protected $fillable = [
         'categoria_id', 'fornecedor_id', 'forma_pagamento_id', 'descricao',
         'beneficiario', 'data_competencia', 'data_vencimento', 'data_pagamento',
-        'valor', 'status', 'observacoes',
+        'valor', 'status', 'observacoes', 'centro_custo_id',
     ];
 
     /** Identifica o usuário (às vezes o master): não sai na API. */
-    protected $hidden = ['abatimento_confirmado_por'];
+    protected $hidden = ['abatimento_confirmado_por', 'centro_custo_id', 'centro_custo_bloqueado'];
 
     protected function casts(): array
     {
@@ -33,6 +33,7 @@ class Despesa extends Model
             'data_pagamento' => 'date:Y-m-d',
             'valor' => 'decimal:2',
             'abatimento_confirmado' => 'boolean',
+            'centro_custo_bloqueado' => 'boolean',
             'abatimento_confirmado_em' => 'datetime',
         ];
     }
@@ -50,6 +51,11 @@ class Despesa extends Model
     public function fornecedor(): BelongsTo
     {
         return $this->belongsTo(Fornecedor::class);
+    }
+
+    public function centroCusto(): BelongsTo
+    {
+        return $this->belongsTo(CentroCusto::class, 'centro_custo_id');
     }
 
     public function formaPagamento(): BelongsTo

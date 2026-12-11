@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FornecedorRequest;
+use App\Http\Resources\FornecedorResource;
 use App\Models\Empresa;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,17 +21,19 @@ class FornecedorController extends Controller
             ->orderBy('nome')
             ->get();
 
-        return response()->json($fornecedores);
+        return response()->json(FornecedorResource::collection($fornecedores)->resolve($request));
     }
 
     public function store(FornecedorRequest $request, Empresa $empresa): JsonResponse
     {
-        return response()->json($empresa->fornecedores()->create($request->validated()), 201);
+        $fornecedor = $empresa->fornecedores()->create($request->validated());
+
+        return response()->json((new FornecedorResource($fornecedor))->resolve($request), 201);
     }
 
-    public function show(Empresa $empresa, string $fornecedor): JsonResponse
+    public function show(Request $request, Empresa $empresa, string $fornecedor): JsonResponse
     {
-        return response()->json($empresa->fornecedores()->findOrFail($fornecedor));
+        return response()->json((new FornecedorResource($empresa->fornecedores()->findOrFail($fornecedor)))->resolve($request));
     }
 
     public function update(FornecedorRequest $request, Empresa $empresa, string $fornecedor): JsonResponse
@@ -38,6 +41,6 @@ class FornecedorController extends Controller
         $modelo = $empresa->fornecedores()->findOrFail($fornecedor);
         $modelo->update($request->validated());
 
-        return response()->json($modelo);
+        return response()->json((new FornecedorResource($modelo))->resolve($request));
     }
 }

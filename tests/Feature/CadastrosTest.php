@@ -239,6 +239,72 @@ class CadastrosTest extends TestCase
         $this->assertModelMissing($lancamento);
     }
 
+    public function test_criar_despesa_paga_exige_permissao_de_pagamento(): void
+    {
+        $categoria = CategoriaDespesa::factory()->for($this->empresa)->create();
+        $this->logarNaEmpresa($this->empresa, 'consulta', [Permissao::IncluirDespesas]);
+        $dados = [
+            'categoria_id' => $categoria->id,
+            'descricao' => 'Frete',
+            'data_competencia' => '2026-12-01',
+            'valor' => 100,
+            'status' => 'pago',
+            'data_pagamento' => '2026-12-05',
+        ];
+
+        $this->postJson("{$this->base}/despesas", $dados)->assertForbidden();
+        $this->assertDatabaseMissing('despesas', ['empresa_id' => $this->empresa->id, 'descricao' => 'Frete']);
+
+        $this->logarNaEmpresa($this->empresa, 'consulta', [Permissao::RegistrarPagamentos]);
+        $this->postJson("{$this->base}/despesas", $dados)->assertCreated()->assertJsonPath('status', 'pago');
+    }
+
+    public function test_edicao_geral_nao_registra_pagamento_sem_permissao(): void
+    {
+        $categoria = CategoriaDespesa::factory()->for($this->empresa)->create();
+        $despesa = Despesa::factory()->for($this->empresa)->create(['categoria_id' => $categoria->id]);
+        $this->logarNaEmpresa($this->empresa, 'consulta', [Permissao::AlterarDespesas]);
+        $url = "{$this->base}/despesas/{$despesa->id}";
+        $dados = [
+            ...$despesa->attributesToArray(),
+            'status' => 'pago',
+            'data_pagamento' => '2026-12-05',
+        ];
+
+        $this->putJson($url, $dados)->assertForbidden();
+        $this->putJson("{$url}/pagamento", ['data_pagamento' => '2026-12-05'])->assertForbidden();
+        $this->assertDatabaseHas('despesas', ['id' => $despesa->id, 'status' => 'pendente', 'data_pagamento' => null]);
+
+        $this->logarNaEmpresa($this->empresa);
+        $this->putJson($url, $dados)->assertOk()->assertJsonPath('status', 'pago');
+    }
+
+    public function test_edicao_sem_permissao_de_pagamento_preserva_o_pagamento_existente(): void
+    {
+        $categoria = CategoriaDespesa::factory()->for($this->empresa)->create();
+        $forma = FormaPagamento::factory()->for($this->empresa)->create();
+        $despesa = Despesa::factory()->for($this->empresa)->pago('2026-12-05')->create([
+            'categoria_id' => $categoria->id,
+            'forma_pagamento_id' => $forma->id,
+        ]);
+        $this->logarNaEmpresa($this->empresa, 'consulta', [Permissao::AlterarDespesas]);
+        $url = "{$this->base}/despesas/{$despesa->id}";
+        $dados = $despesa->attributesToArray();
+
+        $this->putJson($url, [...$dados, 'data_pagamento' => '2026-12-06'])->assertForbidden();
+        $this->putJson($url, [...$dados, 'forma_pagamento_id' => null])->assertForbidden();
+        $this->putJson($url, [...$dados, 'status' => 'pendente'])->assertForbidden();
+
+        $this->putJson($url, [...$dados, 'observacoes' => 'Conferida'])->assertOk();
+        $this->assertDatabaseHas('despesas', [
+            'id' => $despesa->id,
+            'status' => 'pago',
+            'data_pagamento' => '2026-12-05',
+            'forma_pagamento_id' => $forma->id,
+            'observacoes' => 'Conferida',
+        ]);
+    }
+
     public function test_operador_registra_e_corrige_o_pagamento_da_despesa(): void
     {
         $forma = FormaPagamento::factory()->for($this->empresa)->create();

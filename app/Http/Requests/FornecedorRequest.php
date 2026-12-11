@@ -2,13 +2,23 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class FornecedorRequest extends RequisicaoEmpresa
 {
+    public function authorize(): bool
+    {
+        return ! $this->has('dados_bancarios') || Gate::allows('administrar', $this->empresa());
+    }
+
     protected function prepareForValidation(): void
     {
-        $this->textosOpcionais(['linha', 'telefone', 'dados_bancarios', 'observacoes']);
+        $this->textosOpcionais(['linha', 'telefone', 'observacoes']);
+
+        if (is_string($this->input('dados_bancarios'))) {
+            $this->textosOpcionais(['dados_bancarios']);
+        }
     }
 
     public function rules(): array

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DespesaRequest;
+use App\Http\Resources\MovimentoComCentroResource;
 use App\Models\Despesa;
 use App\Models\Empresa;
 use App\Services\DespesaService;
@@ -26,6 +27,7 @@ class DespesaController extends Controller
         ]);
 
         $despesas = $empresa->despesas()
+            ->with('centroCusto:id,codigo,nome')
             ->withExists('fechamento as em_fechamento')
             ->when($filtros['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filtros['categoria_id'] ?? null, fn ($q, $v) => $q->where('categoria_id', $v))
@@ -36,27 +38,29 @@ class DespesaController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return response()->json($despesas);
+        return response()->json(MovimentoComCentroResource::collection($despesas)->resolve($request));
     }
 
     public function store(DespesaRequest $request, Empresa $empresa): JsonResponse
     {
         $despesa = $this->servico->salvar($empresa, $request->user(), $request->validated());
 
-        return response()->json($despesa, 201);
+        return response()->json((new MovimentoComCentroResource($despesa))->resolve($request), 201);
     }
 
-    public function show(Empresa $empresa, string $despesa): JsonResponse
+    public function show(Request $request, Empresa $empresa, string $despesa): JsonResponse
     {
-        return response()->json(
-            $empresa->despesas()->withExists('fechamento as em_fechamento')->findOrFail($despesa)
-        );
+        $modelo = $empresa->despesas()->withExists('fechamento as em_fechamento')->findOrFail($despesa);
+
+        return response()->json((new MovimentoComCentroResource($modelo))->resolve($request));
     }
 
     public function update(DespesaRequest $request, Empresa $empresa, string $despesa): JsonResponse
     {
         $modelo = $empresa->despesas()->findOrFail($despesa);
 
-        return response()->json($this->servico->salvar($empresa, $request->user(), $request->validated(), $modelo));
+        $salva = $this->servico->salvar($empresa, $request->user(), $request->validated(), $modelo);
+
+        return response()->json((new MovimentoComCentroResource($salva))->resolve($request));
     }
 }

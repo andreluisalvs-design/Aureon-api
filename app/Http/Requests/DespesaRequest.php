@@ -18,6 +18,7 @@ class DespesaRequest extends RequisicaoEmpresa
 
         return [
             'categoria_id' => ['required', 'uuid', Rule::exists('categorias_despesas', 'id')->where('empresa_id', $empresaId)],
+            'centro_custo_id' => ['nullable', 'uuid'],
             'fornecedor_id' => ['nullable', 'uuid', Rule::exists('fornecedores', 'id')->where('empresa_id', $empresaId)],
             'forma_pagamento_id' => ['nullable', 'uuid', Rule::exists('formas_pagamento', 'id')->where('empresa_id', $empresaId)],
             'descricao' => ['required', 'string', 'max:255'],

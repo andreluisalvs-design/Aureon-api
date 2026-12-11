@@ -37,7 +37,8 @@ class PermissoesPerfisTest extends TestCase
 
         $this->getJson($this->url())
             ->assertOk()
-            ->assertJsonCount(10, 'catalogo')
+            ->assertJsonCount(count(Permissao::cases()), 'catalogo')
+            ->assertJsonPath('catalogo.10.chave', 'visualizar_dados_bancarios_fornecedores')
             ->assertJsonPath('catalogo.9.chave', 'efetivar_fechamentos')
             ->assertJsonPath('catalogo.9.exige', 'consultar_fechamentos')
             ->assertJsonPath('perfis.operador', [
@@ -93,10 +94,12 @@ class PermissoesPerfisTest extends TestCase
         $this->empresa->definirPermissoes('operador', []);
 
         $this->logarNaEmpresa($this->empresa, 'administrador');
-        $this->getJson('/api/me')->assertJsonCount(10, 'empresas.0.permissoes');
+        $administrador = $this->getJson('/api/me')->assertOk()->json('empresas.0.permissoes');
+        $this->assertEqualsCanonicalizing(Permissao::valores(), $administrador);
 
         $this->logarComoMaster();
-        $this->getJson('/api/me')->assertJsonCount(10, 'empresas.0.permissoes');
+        $master = $this->getJson('/api/me')->assertOk()->json('empresas.0.permissoes');
+        $this->assertEqualsCanonicalizing(Permissao::valores(), $master);
     }
 
     public function test_permissoes_de_uma_empresa_nao_afetam_outra(): void

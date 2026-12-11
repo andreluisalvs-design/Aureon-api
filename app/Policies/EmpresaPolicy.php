@@ -30,14 +30,19 @@ class EmpresaPolicy
     }
 
     /**
-     * Executar uma ação do catálogo {@see Permissao}. Consultar fechamentos é leitura,
-     * então o master também consulta empresas inativas.
+     * Executar uma ação do catálogo {@see Permissao}. O master mantém acesso
+     * de leitura a fechamentos e cadastros financeiros em empresas inativas.
      */
     public function executar(User $usuario, Empresa $empresa, Permissao|string $permissao): bool
     {
         $permissao = $permissao instanceof Permissao ? $permissao : Permissao::from($permissao);
 
-        if ($permissao === Permissao::ConsultarFechamentos && $usuario->ehMaster()) {
+        if ($usuario->ehMaster() && in_array($permissao, [
+            Permissao::ConsultarFechamentos,
+            Permissao::VisualizarDadosBancariosFornecedores,
+            Permissao::VisualizarContasBancarias,
+            Permissao::VisualizarCentrosCustos,
+        ], true)) {
             return true;
         }
 

@@ -79,6 +79,16 @@ class Empresa extends Model
         return $this->hasMany(EmpresaBanco::class);
     }
 
+    public function contasBancarias(): HasMany
+    {
+        return $this->hasMany(ContaBancaria::class);
+    }
+
+    public function centrosCustos(): HasMany
+    {
+        return $this->hasMany(CentroCusto::class);
+    }
+
     public function fechamentos(): HasMany
     {
         return $this->hasMany(Fechamento::class);

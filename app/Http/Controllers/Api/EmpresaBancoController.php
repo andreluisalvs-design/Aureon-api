@@ -38,13 +38,21 @@ class EmpresaBancoController extends Controller
         $dados = $request->validate(['ativo' => ['required', 'boolean']]);
 
         $vinculo = DB::transaction(function () use ($empresa, $banco, $dados) {
+            $empresa->travar(exclusivo: true);
             $modelo = Banco::lockForUpdate()->findOrFail($banco);
 
             if ($dados['ativo'] && ! $modelo->ativo) {
                 throw new RegraNegocioException('Não é permitido habilitar um banco globalmente inativo.');
             }
 
-            return $empresa->bancos()->updateOrCreate(['banco_id' => $modelo->id], ['ativo' => $dados['ativo']]);
+            $vinculo = $empresa->bancos()->firstOrNew(['banco_id' => $modelo->id]);
+            if (! $dados['ativo'] && $vinculo->exists && $vinculo->contasBancarias()->where('ativo', true)->exists()) {
+                throw new RegraNegocioException('Inative as contas bancárias antes de desabilitar o banco da empresa.');
+            }
+
+            $vinculo->fill(['ativo' => $dados['ativo']])->save();
+
+            return $vinculo;
         });
 
         return response()->json($vinculo);

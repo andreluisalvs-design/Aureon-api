@@ -15,7 +15,7 @@ class EmpresaController extends Controller
     /** Relações que impedem excluir a empresa (nesses casos, inative-a). */
     private const VINCULOS = [
         'vinculos', 'fornecedores', 'lancamentos', 'despesas',
-        'categoriasDespesas', 'formasPagamento', 'bancos', 'fechamentos',
+        'categoriasDespesas', 'formasPagamento', 'bancos', 'fechamentos', 'contasBancarias', 'centrosCustos',
     ];
 
     public function index(): JsonResponse

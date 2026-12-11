@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EmpresaBanco extends Model
 {
@@ -27,5 +28,10 @@ class EmpresaBanco extends Model
     public function banco(): BelongsTo
     {
         return $this->belongsTo(Banco::class);
+    }
+
+    public function contasBancarias(): HasMany
+    {
+        return $this->hasMany(ContaBancaria::class);
     }
 }

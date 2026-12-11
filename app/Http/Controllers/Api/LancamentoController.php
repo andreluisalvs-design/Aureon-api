@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LancamentoRequest;
+use App\Http\Resources\MovimentoComCentroResource;
 use App\Models\Empresa;
 use App\Services\LancamentoService;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ class LancamentoController extends Controller
         ]);
 
         $lancamentos = $empresa->lancamentos()
+            ->with('centroCusto:id,codigo,nome')
             ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('fornecedor_id', $id))
             ->when($filtros['inicio'] ?? null, fn ($q, $data) => $q->where('periodo_fim', '>=', $data))
             ->when($filtros['fim'] ?? null, fn ($q, $data) => $q->where('periodo_inicio', '<=', $data))
@@ -31,24 +33,30 @@ class LancamentoController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        return response()->json($lancamentos);
+        return response()->json(MovimentoComCentroResource::collection($lancamentos)->resolve($request));
     }
 
     public function store(LancamentoRequest $request, Empresa $empresa): JsonResponse
     {
-        return response()->json($this->servico->salvar($empresa, $request->validated()), 201);
+        $salvo = $this->servico->salvar($empresa, $request->user(), $request->validated());
+
+        return response()->json((new MovimentoComCentroResource($salvo))->resolve($request), 201);
     }
 
-    public function show(Empresa $empresa, string $lancamento): JsonResponse
+    public function show(Request $request, Empresa $empresa, string $lancamento): JsonResponse
     {
-        return response()->json($empresa->lancamentos()->findOrFail($lancamento));
+        $modelo = $empresa->lancamentos()->findOrFail($lancamento);
+
+        return response()->json((new MovimentoComCentroResource($modelo))->resolve($request));
     }
 
     public function update(LancamentoRequest $request, Empresa $empresa, string $lancamento): JsonResponse
     {
         $modelo = $empresa->lancamentos()->findOrFail($lancamento);
 
-        return response()->json($this->servico->salvar($empresa, $request->validated(), $modelo));
+        $salvo = $this->servico->salvar($empresa, $request->user(), $request->validated(), $modelo);
+
+        return response()->json((new MovimentoComCentroResource($salvo))->resolve($request));
     }
 
     public function destroy(Empresa $empresa, string $lancamento): Response

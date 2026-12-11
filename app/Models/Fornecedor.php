@@ -19,6 +19,8 @@ class Fornecedor extends Model
         'dados_bancarios', 'ativo', 'observacoes',
     ];
 
+    protected $hidden = ['dados_bancarios'];
+
     protected function casts(): array
     {
         return [
