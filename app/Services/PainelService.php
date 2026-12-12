@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Empresa;
+use App\Models\Fornecedor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -74,7 +75,7 @@ class PainelService
                 'litros_ciclo_retrasado' => $valor($retrasada, 'litros'),
                 'bruto_ciclo_anterior' => $valor($anterior, 'valor_bruto'),
                 'bruto_ciclo_retrasado' => $valor($retrasada, 'valor_bruto'),
-                'fornecedores_ativos' => $empresa->fornecedores()->where('ativo', true)->count(),
+                'fornecedores_ativos' => $empresa->fornecedores()->where('ativo', true)->where('tipo', Fornecedor::PRODUTOR)->count(),
                 'fornecedores_com_entrega' => $this->lancamentos($empresa)
                     ->whereBetween('l.periodo_inicio', $this->fechamentos->periodo($anterior))
                     ->distinct()
@@ -133,7 +134,7 @@ class PainelService
                     'nome' => $empresa->nome,
                     'litros' => $totais->litros,
                     'valor_bruto' => $totais->valor_bruto,
-                    'fornecedores_ativos' => $empresa->fornecedores()->where('ativo', true)->count(),
+                    'fornecedores_ativos' => $empresa->fornecedores()->where('ativo', true)->where('tipo', Fornecedor::PRODUTOR)->count(),
                     'competencia_fechada' => $empresa->fechamentos()
                         ->where('competencia', $anterior->toDateString())
                         ->where('status', 'fechado')

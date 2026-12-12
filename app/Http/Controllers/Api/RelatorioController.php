@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Empresa;
 use App\Relatorios\Catalogo;
 use App\Relatorios\ExportadorExcel;
+use App\Relatorios\PastaTemporaria;
 use App\Relatorios\Relatorio;
 use App\Relatorios\Resultado;
 use App\Services\FechamentoService;
@@ -63,9 +64,14 @@ class RelatorioController extends Controller
     /** Renderiza o PDF e numera as páginas (o total só é conhecido após a renderização). */
     private function pdf(Resultado $resultado): \Barryvdh\DomPDF\PDF
     {
-        $pdf = Pdf::loadView('relatorios.pdf', ['r' => $resultado])
-            ->setPaper('a4', $resultado->paisagem ? 'landscape' : 'portrait')
-            ->setOption('isFontSubsettingEnabled', true);
+        // A pasta temporária vai na configuração: o documento já nasce com ela.
+        // Trocar a opção depois não alcança o canvas criado junto com o
+        // documento, que só é recriado nos relatórios em paisagem.
+        config(['dompdf.options.temp_dir' => PastaTemporaria::caminho()]);
+
+        $pdf = Pdf::setOption('isFontSubsettingEnabled', true)
+            ->loadView('relatorios.pdf', ['r' => $resultado])
+            ->setPaper('a4', $resultado->paisagem ? 'landscape' : 'portrait');
 
         $pdf->render();
 

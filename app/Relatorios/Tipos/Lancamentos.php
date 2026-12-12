@@ -35,33 +35,41 @@ class Lancamentos extends Relatorio
     {
         return [
             ...$this->filtrosPeriodo(),
-            ['chave' => 'fornecedor_id', 'rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
+            $this->campoProdutor(),
+            $this->campoCentro(),
         ];
     }
 
     public function regras(Empresa $empresa): array
     {
-        return [...$this->regrasPeriodo(), 'fornecedor_id' => $this->regraFornecedor($empresa)];
+        return [
+            ...$this->regrasPeriodo(),
+            'fornecedor_id' => $this->regraFornecedor($empresa),
+            'centro_custo_id' => $this->regraCentro($empresa),
+        ];
     }
 
     public function gerar(Empresa $empresa, array $filtros): Resultado
     {
         $linhas = DB::table('lancamentos as l')
             ->join('fornecedores as f', 'f.id', '=', 'l.fornecedor_id')
+            ->leftJoin('centros_custos as cc', 'cc.id', '=', 'l.centro_custo_id')
             ->where('l.empresa_id', $empresa->id)
             ->where('l.periodo_inicio', '<=', $filtros['fim'])
             ->where('l.periodo_fim', '>=', $filtros['inicio'])
             ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('f.id', $id))
+            ->tap(fn ($q) => $this->aplicarCentro($q, 'l.centro_custo_id', $filtros['centro_custo_id'] ?? null))
             ->orderBy('l.periodo_inicio')
             ->orderBy('f.codigo')
             ->get([
-                'f.codigo', 'f.nome', 'l.periodo_inicio', 'l.periodo_fim', 'l.quantidade_litros',
+                'f.codigo', 'f.nome', 'cc.codigo as centro_codigo', 'cc.nome as centro_nome', 'l.periodo_inicio', 'l.periodo_fim', 'l.quantidade_litros',
                 'l.preco_litro', 'l.creditos', 'l.descontos',
                 DB::raw('ROUND(l.quantidade_litros * l.preco_litro, 2) AS bruto'),
             ])
             ->map(fn ($l) => [
                 'periodo' => $this->data($l->periodo_inicio).' a '.$this->data($l->periodo_fim),
                 'fornecedor' => "{$l->codigo} - {$l->nome}",
+                'centro' => $this->nomeCentro($l->centro_codigo, $l->centro_nome),
                 'litros' => (float) $l->quantidade_litros,
                 'preco' => (float) $l->preco_litro,
                 'bruto' => (float) $l->bruto,
@@ -76,10 +84,15 @@ class Lancamentos extends Relatorio
         return new Resultado(
             titulo: $this->titulo(),
             empresa: $empresa->nome,
-            filtros: [$this->filtroPeriodo($filtros), $this->filtroFornecedor($empresa, $filtros['fornecedor_id'] ?? null)],
+            filtros: [
+                $this->filtroPeriodo($filtros),
+                $this->filtroFornecedor($empresa, $filtros['fornecedor_id'] ?? null),
+                $this->filtroCentro($empresa, $filtros['centro_custo_id'] ?? null),
+            ],
             colunas: [
                 new Coluna('periodo', 'Período', 'texto', 24),
-                new Coluna('fornecedor', 'Fornecedor', 'texto', 30),
+                new Coluna('fornecedor', 'Produtor', 'texto', 28),
+                new Coluna('centro', 'Centro de custos', 'texto', 20),
                 new Coluna('litros', 'Litros', 'litros', 13),
                 new Coluna('preco', 'Preço/litro', 'preco', 12),
                 new Coluna('bruto', 'Bruto', 'moeda', 14),

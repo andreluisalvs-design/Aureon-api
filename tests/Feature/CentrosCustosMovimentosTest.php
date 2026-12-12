@@ -58,6 +58,26 @@ class CentrosCustosMovimentosTest extends TestCase
         $this->assertDatabaseHas('despesas', ['id' => $id, 'centro_custo_id' => $centro->id]);
     }
 
+    public function test_despesa_criada_ja_paga_tambem_fica_com_centro_travado(): void
+    {
+        $empresa = Empresa::factory()->create();
+        $centro = $this->centro($empresa, 'C1');
+        $outro = $this->centro($empresa, 'C2');
+        $categoria = CategoriaDespesa::factory()->for($empresa)->create();
+        $this->logarComoMaster();
+        $base = "/api/empresas/{$empresa->id}/despesas";
+        $dados = ['categoria_id' => $categoria->id, 'descricao' => 'Energia', 'valor' => 50, 'data_competencia' => '2026-12-01'];
+
+        $id = $this->postJson($base, [...$dados, 'status' => 'pago', 'data_pagamento' => '2026-12-02', 'centro_custo_id' => $centro->id])
+            ->assertCreated()->assertJsonPath('centro_custo_bloqueado', true)->json('id');
+        $this->assertDatabaseHas('despesas', ['id' => $id, 'centro_custo_bloqueado' => true]);
+
+        // Desfazer o pagamento não pode liberar a troca de centro.
+        $this->putJson("{$base}/{$id}", [...$dados, 'status' => 'pendente'])->assertOk()->assertJsonPath('centro_custo_bloqueado', true);
+        $this->putJson("{$base}/{$id}", [...$dados, 'status' => 'pendente', 'centro_custo_id' => $outro->id])->assertUnprocessable();
+        $this->assertDatabaseHas('despesas', ['id' => $id, 'centro_custo_id' => $centro->id]);
+    }
+
     public function test_lancamento_respeita_permissao_isolamento_e_fechamento(): void
     {
         $empresa = Empresa::factory()->create();

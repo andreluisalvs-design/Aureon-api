@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Fornecedor;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -19,11 +20,19 @@ class FornecedorRequest extends RequisicaoEmpresa
         if (is_string($this->input('dados_bancarios'))) {
             $this->textosOpcionais(['dados_bancarios']);
         }
+
+        // Preço do litro só importa para produtor; nos demais tipos vale zero.
+        $tipo = $this->input('tipo', Fornecedor::PRODUTOR);
+        if ($tipo !== Fornecedor::PRODUTOR && blank($this->input('preco_litro'))) {
+            $this->merge(['preco_litro' => 0]);
+        }
     }
 
     public function rules(): array
     {
         return [
+            // Opcional para manter compatível quem ainda não envia o tipo (vale "produtor").
+            'tipo' => ['sometimes', 'required', Rule::in(Fornecedor::TIPOS)],
             'codigo' => [
                 'required', 'string', 'max:20',
                 Rule::unique('fornecedores')
@@ -42,6 +51,9 @@ class FornecedorRequest extends RequisicaoEmpresa
 
     public function messages(): array
     {
-        return ['codigo.unique' => 'Já existe um fornecedor com este código.'];
+        return [
+            'codigo.unique' => 'Já existe um fornecedor com este código.',
+            'tipo.in' => 'Selecione um tipo de cadastro válido.',
+        ];
     }
 }

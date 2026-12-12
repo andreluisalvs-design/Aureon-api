@@ -12,14 +12,32 @@ class Fornecedor extends Model
 {
     use HasFactory, HasUuids;
 
+    /** Tipos do cadastro de pessoas. Só o produtor recebe lançamentos de leite. */
+    public const TIPOS = ['produtor', 'fornecedor', 'cliente', 'funcionario', 'transportador', 'outro'];
+
+    public const PRODUTOR = 'produtor';
+
+    /** Nome de cada tipo, para telas e relatórios. */
+    public const NOMES_TIPOS = [
+        'produtor' => 'Produtor de leite',
+        'fornecedor' => 'Fornecedor',
+        'cliente' => 'Cliente',
+        'funcionario' => 'Funcionário',
+        'transportador' => 'Transportador',
+        'outro' => 'Outro',
+    ];
+
     protected $table = 'fornecedores';
 
     protected $fillable = [
-        'codigo', 'nome', 'linha', 'telefone', 'preco_litro',
+        'tipo', 'codigo', 'nome', 'linha', 'telefone', 'preco_litro',
         'dados_bancarios', 'ativo', 'observacoes',
     ];
 
     protected $hidden = ['dados_bancarios'];
+
+    /** Mesmo padrão do banco, para a resposta de criação já trazer o tipo. */
+    protected $attributes = ['tipo' => self::PRODUTOR];
 
     protected function casts(): array
     {
@@ -37,5 +55,11 @@ class Fornecedor extends Model
     public function lancamentos(): HasMany
     {
         return $this->hasMany(Lancamento::class);
+    }
+
+    /** Despesas a abater no pagamento deste produtor. */
+    public function despesasAbatidas(): HasMany
+    {
+        return $this->hasMany(Despesa::class, 'fornecedor_id');
     }
 }

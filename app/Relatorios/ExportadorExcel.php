@@ -2,6 +2,7 @@
 
 namespace App\Relatorios;
 
+use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Border;
@@ -34,10 +35,12 @@ class ExportadorExcel
     /** Grava a planilha em um arquivo temporário e devolve o caminho. */
     public function gerar(Resultado $resultado): string
     {
-        $caminho = tempnam(sys_get_temp_dir(), 'relatorio').'.xlsx';
+        $pasta = PastaTemporaria::caminho();
+        // Nome único direto (tempnam deixaria um arquivo vazio órfão a cada exportação).
+        $caminho = $pasta.DIRECTORY_SEPARATOR.'relatorio-'.Str::uuid().'.xlsx';
         $quantidade = max(count($resultado->colunas), 2);
 
-        $opcoes = new Options;
+        $opcoes = new Options(tempFolder: $pasta);
         foreach ($resultado->colunas as $indice => $coluna) {
             $opcoes->setColumnWidth($coluna->largura, $indice + 1);
         }
@@ -45,7 +48,8 @@ class ExportadorExcel
 
         $escritor = new Writer($opcoes);
         $escritor->openToFile($caminho);
-        $escritor->getCurrentSheet()->setName(mb_substr($resultado->titulo, 0, 31));
+        // O Excel não aceita \\ / ? * : [ ] no nome da aba (ex.: "Novembro/2026") e limita a 31 caracteres.
+        $escritor->getCurrentSheet()->setName(mb_substr(trim(preg_replace('/[\\\\\/?*:\[\]]+/', '-', $resultado->titulo)), 0, 31));
 
         $negrito = new Style(fontBold: true);
         $suave = new Style(fontColor: '5F6F66');

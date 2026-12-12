@@ -34,7 +34,7 @@ class Despesas extends Relatorio
 
     public function descricao(): string
     {
-        return 'Despesas por competência com categoria, fornecedor ou beneficiário, vencimento, pagamento e situação.';
+        return 'Despesas por competência com categoria, pessoa ou beneficiário, centro de custos, vencimento, pagamento e situação.';
     }
 
     public function grupo(): string
@@ -48,7 +48,9 @@ class Despesas extends Relatorio
             ...$this->filtrosPeriodo('Competência de', 'Competência até'),
             ['chave' => 'situacao', 'rotulo' => 'Situação', 'tipo' => 'select', 'opcoes' => $this->opcoes(self::SITUACOES), 'padrao' => 'ativas'],
             ['chave' => 'categoria_id', 'rotulo' => 'Categoria', 'tipo' => 'categoria'],
-            ['chave' => 'fornecedor_id', 'rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
+            $this->campoPessoa(),
+            $this->campoTipoPessoa(),
+            $this->campoCentro(),
         ];
     }
 
@@ -58,7 +60,10 @@ class Despesas extends Relatorio
             ...$this->regrasPeriodo(),
             'situacao' => ['nullable', Rule::in(array_keys(self::SITUACOES))],
             'categoria_id' => $this->regraCategoria($empresa),
+            'pessoa_id' => $this->regraFornecedor($empresa),
             'fornecedor_id' => $this->regraFornecedor($empresa),
+            'tipo_pessoa' => $this->regraTipoPessoa(),
+            'centro_custo_id' => $this->regraCentro($empresa),
         ];
     }
 
@@ -69,20 +74,25 @@ class Despesas extends Relatorio
         $linhas = DB::table('despesas as d')
             ->join('categorias_despesas as c', 'c.id', '=', 'd.categoria_id')
             ->leftJoin('fornecedores as f', 'f.id', '=', 'd.fornecedor_id')
+            ->leftJoin('fornecedores as p', 'p.id', '=', 'd.pessoa_id')
+            ->leftJoin('centros_custos as cc', 'cc.id', '=', 'd.centro_custo_id')
             ->where('d.empresa_id', $empresa->id)
             ->whereBetween('d.data_competencia', [$filtros['inicio'], $filtros['fim']])
             ->when($situacao === 'ativas', fn ($q) => $q->where('d.status', '!=', 'cancelado'))
             ->when(isset(self::STATUS[$situacao]), fn ($q) => $q->where('d.status', $situacao))
             ->when($filtros['categoria_id'] ?? null, fn ($q, $id) => $q->where('d.categoria_id', $id))
-            ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('d.fornecedor_id', $id))
+            ->when($filtros['pessoa_id'] ?? $filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where(fn ($w) => $w->where('d.fornecedor_id', $id)->orWhere('d.pessoa_id', $id)))
+            ->when($filtros['tipo_pessoa'] ?? null, fn ($q, $tipo) => $q->where(fn ($w) => $w->where('f.tipo', $tipo)->orWhere('p.tipo', $tipo)))
+            ->tap(fn ($q) => $this->aplicarCentro($q, 'd.centro_custo_id', $filtros['centro_custo_id'] ?? null))
             ->orderBy('d.data_competencia')
             ->orderBy('d.descricao')
-            ->get(['d.data_competencia', 'd.descricao', 'c.nome as categoria', 'f.nome as fornecedor', 'd.beneficiario', 'd.data_vencimento', 'd.data_pagamento', 'd.status', 'd.valor'])
+            ->get(['d.data_competencia', 'd.descricao', 'c.nome as categoria', 'f.nome as fornecedor', 'p.nome as pessoa', 'cc.codigo as centro_codigo', 'cc.nome as centro_nome', 'd.beneficiario', 'd.data_vencimento', 'd.data_pagamento', 'd.status', 'd.valor'])
             ->map(fn ($d) => [
                 'competencia' => $this->data($d->data_competencia),
                 'descricao' => $d->descricao,
                 'categoria' => $d->categoria,
-                'favorecido' => $d->fornecedor ?? $d->beneficiario ?? '—',
+                'favorecido' => $d->fornecedor ?? $d->pessoa ?? $d->beneficiario ?? '—',
+                'centro' => $this->nomeCentro($d->centro_codigo, $d->centro_nome),
                 'vencimento' => $this->data($d->data_vencimento),
                 'pagamento' => $this->data($d->data_pagamento),
                 'situacao' => self::STATUS[$d->status] ?? $d->status,
@@ -101,13 +111,16 @@ class Despesas extends Relatorio
                 $this->filtroPeriodo($filtros, 'Competência'),
                 ['rotulo' => 'Situação', 'valor' => self::SITUACOES[$situacao]],
                 $this->filtroCategoria($empresa, $filtros['categoria_id'] ?? null),
-                $this->filtroFornecedor($empresa, $filtros['fornecedor_id'] ?? null),
+                $this->filtroFornecedor($empresa, $filtros['pessoa_id'] ?? $filtros['fornecedor_id'] ?? null, 'Pessoa'),
+                $this->filtroTipoPessoa($filtros['tipo_pessoa'] ?? null),
+                $this->filtroCentro($empresa, $filtros['centro_custo_id'] ?? null),
             ],
             colunas: [
                 new Coluna('competencia', 'Competência', 'texto', 12),
                 new Coluna('descricao', 'Descrição', 'texto', 30),
                 new Coluna('categoria', 'Categoria', 'texto', 22),
-                new Coluna('favorecido', 'Fornecedor / beneficiário', 'texto', 24),
+                new Coluna('favorecido', 'Pessoa / beneficiário', 'texto', 24),
+                new Coluna('centro', 'Centro de custos', 'texto', 18),
                 new Coluna('vencimento', 'Vencimento', 'texto', 12),
                 new Coluna('pagamento', 'Pagamento', 'texto', 12),
                 new Coluna('situacao', 'Situação', 'texto', 11),

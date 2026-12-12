@@ -18,12 +18,12 @@ class ProducaoFornecedores extends Relatorio
 
     public function titulo(): string
     {
-        return 'Produção por fornecedor';
+        return 'Produção por produtor';
     }
 
     public function descricao(): string
     {
-        return 'Litros entregues, preço médio e valores (bruto, créditos, descontos e líquido) de cada fornecedor no período.';
+        return 'Litros entregues, preço médio e valores (bruto, créditos, descontos e líquido) de cada produtor no período.';
     }
 
     public function grupo(): string
@@ -35,13 +35,18 @@ class ProducaoFornecedores extends Relatorio
     {
         return [
             ...$this->filtrosPeriodo(),
-            ['chave' => 'fornecedor_id', 'rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
+            $this->campoProdutor(),
+            $this->campoCentro(),
         ];
     }
 
     public function regras(Empresa $empresa): array
     {
-        return [...$this->regrasPeriodo(), 'fornecedor_id' => $this->regraFornecedor($empresa)];
+        return [
+            ...$this->regrasPeriodo(),
+            'fornecedor_id' => $this->regraFornecedor($empresa),
+            'centro_custo_id' => $this->regraCentro($empresa),
+        ];
     }
 
     public function gerar(Empresa $empresa, array $filtros): Resultado
@@ -52,6 +57,7 @@ class ProducaoFornecedores extends Relatorio
             ->where('l.periodo_inicio', '<=', $filtros['fim'])
             ->where('l.periodo_fim', '>=', $filtros['inicio'])
             ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('f.id', $id))
+            ->tap(fn ($q) => $this->aplicarCentro($q, 'l.centro_custo_id', $filtros['centro_custo_id'] ?? null))
             ->groupBy('f.id', 'f.codigo', 'f.nome')
             ->orderBy('f.codigo')
             ->get([
@@ -87,10 +93,14 @@ class ProducaoFornecedores extends Relatorio
         return new Resultado(
             titulo: $this->titulo(),
             empresa: $empresa->nome,
-            filtros: [$this->filtroPeriodo($filtros), $this->filtroFornecedor($empresa, $filtros['fornecedor_id'] ?? null)],
+            filtros: [
+                $this->filtroPeriodo($filtros),
+                $this->filtroFornecedor($empresa, $filtros['fornecedor_id'] ?? null),
+                $this->filtroCentro($empresa, $filtros['centro_custo_id'] ?? null),
+            ],
             colunas: [
                 new Coluna('codigo', 'Cód.', 'texto', 8),
-                new Coluna('fornecedor', 'Fornecedor', 'texto', 30),
+                new Coluna('fornecedor', 'Produtor', 'texto', 30),
                 new Coluna('lancamentos', 'Lanç.', 'inteiro', 8),
                 new Coluna('litros', 'Litros', 'litros', 14),
                 new Coluna('preco_medio', 'Preço médio', 'preco', 13),
@@ -111,7 +121,7 @@ class ProducaoFornecedores extends Relatorio
                 'liquido' => round($soma('liquido'), 2),
             ],
             resumo: [
-                ['rotulo' => 'Fornecedores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
+                ['rotulo' => 'Produtores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
                 ['rotulo' => 'Litros', 'valor' => $litros, 'tipo' => 'litros'],
                 ['rotulo' => 'Preço médio', 'valor' => $litros > 0 ? round($soma('bruto') / $litros, 4) : 0, 'tipo' => 'preco'],
                 ['rotulo' => 'Líquido', 'valor' => round($soma('liquido'), 2), 'tipo' => 'moeda'],
