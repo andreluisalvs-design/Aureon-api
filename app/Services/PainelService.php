@@ -83,6 +83,7 @@ class PainelService
                 'despesas_pendentes' => $this->resumo($pendentes),
                 'despesas_vencidas' => $this->resumo($vencidas),
             ],
+            'janela' => $this->janela($empresa, $ciclos, $anterior),
             'serie' => $serie,
             'despesas_por_categoria' => $this->despesas($empresa)
                 ->join('categorias_despesas as c', 'c.id', '=', 'd.categoria_id')
@@ -105,6 +106,47 @@ class PainelService
                 ->limit(6)
                 ->get(['d.id', 'd.descricao', 'd.data_vencimento', 'd.valor', DB::raw('d.data_vencimento < '.DB::getPdo()->quote($hoje->toDateString()).' AS vencida')]),
             'fechamentos' => $comFechamentos ? $this->resumoFechamentos($empresa, $anterior, $hoje) : null,
+        ];
+    }
+
+    /**
+     * Totais dos últimos N ciclos completos (até o ciclo anterior, sem o atual, que
+     * ainda está em andamento) e dos N ciclos antes deles, para comparar.
+     *
+     * @return array<string, mixed>
+     */
+    private function janela(Empresa $empresa, int $ciclos, CarbonImmutable $anterior): array
+    {
+        $inicial = $anterior->subMonthsNoOverflow($ciclos - 1);
+        $inicialAntes = $inicial->subMonthsNoOverflow($ciclos);
+
+        $porCompetencia = $this->litrosEBrutoPorCompetencia($empresa, $inicialAntes, $anterior);
+        $soma = function (string $campo, bool $naJanela) use ($porCompetencia, $inicial): float {
+            return (float) $porCompetencia
+                ->filter(fn ($linha) => ($linha->competencia >= $inicial->toDateString()) === $naJanela)
+                ->sum(fn ($linha) => (float) $linha->{$campo});
+        };
+
+        [$inicio] = $this->fechamentos->periodo($inicial);
+        [, $fim] = $this->fechamentos->periodo($anterior);
+
+        return [
+            'ciclos' => $ciclos,
+            'competencia_inicial' => $inicial->toDateString(),
+            'competencia_final' => $anterior->toDateString(),
+            'litros' => number_format($soma('litros', true), 3, '.', ''),
+            'valor_bruto' => number_format($soma('valor_bruto', true), 2, '.', ''),
+            'litros_antes' => number_format($soma('litros', false), 3, '.', ''),
+            'valor_bruto_antes' => number_format($soma('valor_bruto', false), 2, '.', ''),
+            'ciclos_com_entrega' => $porCompetencia->filter(fn ($l) => $l->competencia >= $inicial->toDateString() && (float) $l->litros > 0)->count(),
+            'fornecedores_com_entrega' => $this->lancamentos($empresa)
+                ->whereBetween('l.periodo_inicio', [$inicio, $fim])
+                ->distinct()
+                ->count('l.fornecedor_id'),
+            'despesas' => number_format((float) $this->despesas($empresa)
+                ->where('d.status', '<>', 'cancelado')
+                ->whereBetween('d.data_competencia', [$inicio, $fim])
+                ->sum('d.valor'), 2, '.', ''),
         ];
     }
 
