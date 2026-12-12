@@ -14,7 +14,7 @@ class EmpresaController extends Controller
 {
     /** Relações que impedem excluir a empresa (nesses casos, inative-a). */
     private const VINCULOS = [
-        'vinculos', 'fornecedores', 'lancamentos', 'despesas',
+        'vinculos', 'fornecedores', 'lancamentos', 'despesas', 'vendas',
         'categoriasDespesas', 'formasPagamento', 'bancos', 'fechamentos', 'contasBancarias', 'centrosCustos',
     ];
 

@@ -9,7 +9,7 @@
         }
         return match ($tipo) {
             'inteiro' => number_format((float) $valor, 0, ',', '.'),
-            'litros' => rtrim(rtrim(number_format((float) $valor, 3, ',', '.'), '0'), ','),
+            'litros', 'quilos' => rtrim(rtrim(number_format((float) $valor, 3, ',', '.'), '0'), ','),
             'moeda' => 'R$ '.number_format((float) $valor, 2, ',', '.'),
             'preco' => 'R$ '.number_format((float) $valor, 4, ',', '.'),
             'percentual' => number_format((float) $valor * 100, 1, ',', '.').'%',

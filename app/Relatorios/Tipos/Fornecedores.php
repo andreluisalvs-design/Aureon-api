@@ -64,7 +64,7 @@ class Fornecedores extends Relatorio
             ->select(['f.codigo', 'f.nome', 'f.tipo', 'f.linha', 'f.telefone', 'f.preco_litro', 'f.ativo'])
             ->selectRaw('(SELECT MAX(l.periodo_fim) FROM lancamentos l WHERE l.fornecedor_id = f.id) AS ultimo')
             ->selectRaw(
-                '(SELECT COALESCE(SUM(l.quantidade_litros), 0) FROM lancamentos l WHERE l.fornecedor_id = f.id AND l.periodo_inicio <= ? AND l.periodo_fim >= ?) AS litros_ciclo',
+                '(SELECT COALESCE(SUM(l.total_litros), 0) FROM lancamentos l WHERE l.fornecedor_id = f.id AND l.periodo_inicio <= ? AND l.periodo_fim >= ?) AS litros_ciclo',
                 [$fim, $inicio],
             )
             ->get()

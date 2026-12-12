@@ -12,9 +12,12 @@ enum Permissao: string
     case EditarFornecedores = 'editar_fornecedores';
     case IncluirLancamentos = 'incluir_lancamentos';
     case AlterarLancamentos = 'alterar_lancamentos';
+    case PagarLancamentos = 'pagar_lancamentos';
     case IncluirDespesas = 'incluir_despesas';
     case AlterarDespesas = 'alterar_despesas';
     case RegistrarPagamentos = 'registrar_pagamentos';
+    case RegistrarVendas = 'registrar_vendas';
+    case CadastrarProdutos = 'cadastrar_produtos';
     case AutorizarAbatimentos = 'autorizar_abatimentos';
     case ConsultarFechamentos = 'consultar_fechamentos';
     case EfetivarFechamentos = 'efetivar_fechamentos';
@@ -35,9 +38,12 @@ enum Permissao: string
             self::VisualizarCentrosCustos => 'Visualizar centros de custos',
             self::IncluirLancamentos => 'Incluir lançamentos',
             self::AlterarLancamentos => 'Alterar e excluir lançamentos salvos',
+            self::PagarLancamentos => 'Registrar pagamento de lançamentos',
             self::IncluirDespesas => 'Incluir despesas',
             self::AlterarDespesas => 'Alterar despesas salvas',
             self::RegistrarPagamentos => 'Registrar pagamento de despesas',
+            self::RegistrarVendas => 'Registrar vendas',
+            self::CadastrarProdutos => 'Cadastrar produtos',
             self::AutorizarAbatimentos => 'Autorizar abatimentos manuais',
             self::ConsultarFechamentos => 'Consultar fechamentos',
             self::EfetivarFechamentos => 'Efetivar fechamentos',
@@ -54,9 +60,12 @@ enum Permissao: string
             self::VisualizarCentrosCustos => 'Consultar os centros de custos da empresa.',
             self::IncluirLancamentos => 'Registrar os litros entregues por período.',
             self::AlterarLancamentos => 'Corrigir ou excluir lançamentos já registrados.',
+            self::PagarLancamentos => 'Informar o pagamento ao produtor (data, forma, banco, cidade e assinatura) e desfazê-lo.',
             self::IncluirDespesas => 'Registrar novas despesas.',
             self::AlterarDespesas => 'Corrigir ou cancelar despesas já registradas. Mudanças no pagamento exigem permissão adicional.',
             self::RegistrarPagamentos => 'Registrar e corrigir pagamentos. Desfazer um pagamento também exige permissão para alterar a despesa.',
+            self::RegistrarVendas => 'Incluir, corrigir, receber e cancelar vendas de produtos.',
+            self::CadastrarProdutos => 'Incluir produtos, mudar nome, preço sugerido e situação.',
             self::AutorizarAbatimentos => 'Autorizar ou revogar o abatimento de despesas de confirmação manual.',
             self::ConsultarFechamentos => 'Ver prévias, histórico e valores pagos nos fechamentos.',
             self::EfetivarFechamentos => 'Efetivar o fechamento mensal. Exige consultar fechamentos.',
@@ -67,8 +76,9 @@ enum Permissao: string
     {
         return match ($this) {
             self::IncluirFornecedores, self::EditarFornecedores, self::VisualizarDadosBancariosFornecedores => 'Pessoas',
-            self::IncluirLancamentos, self::AlterarLancamentos => 'Lançamentos',
+            self::IncluirLancamentos, self::AlterarLancamentos, self::PagarLancamentos => 'Lançamentos',
             self::IncluirDespesas, self::AlterarDespesas, self::RegistrarPagamentos, self::AutorizarAbatimentos => 'Despesas',
+            self::RegistrarVendas, self::CadastrarProdutos => 'Vendas',
             self::ConsultarFechamentos, self::EfetivarFechamentos => 'Fechamento mensal',
             self::VisualizarContasBancarias, self::VisualizarCentrosCustos => 'Financeiro',
         };

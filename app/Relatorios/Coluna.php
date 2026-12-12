@@ -4,7 +4,7 @@ namespace App\Relatorios;
 
 /**
  * Coluna de um relatório. O tipo define a formatação no PDF, no Excel e na prévia:
- * texto, data, inteiro, litros, moeda, preco (R$ com 4 casas) ou percentual (0 a 1).
+ * texto, data, inteiro, litros, quilos, moeda, preco (R$ com 4 casas) ou percentual (0 a 1).
  */
 final readonly class Coluna
 {
@@ -18,7 +18,7 @@ final readonly class Coluna
     /** Colunas numéricas ficam alinhadas à direita e somam no total. */
     public function numerica(): bool
     {
-        return in_array($this->tipo, ['inteiro', 'litros', 'moeda', 'preco', 'percentual'], true);
+        return in_array($this->tipo, ['inteiro', 'litros', 'quilos', 'moeda', 'preco', 'percentual'], true);
     }
 
     /**

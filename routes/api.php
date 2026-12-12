@@ -14,11 +14,15 @@ use App\Http\Controllers\Api\FormaPagamentoController;
 use App\Http\Controllers\Api\FornecedorController;
 use App\Http\Controllers\Api\LancamentoController;
 use App\Http\Controllers\Api\PagamentoDespesaController;
+use App\Http\Controllers\Api\PagamentoLancamentoController;
 use App\Http\Controllers\Api\PainelController;
 use App\Http\Controllers\Api\PermissaoPerfilController;
+use App\Http\Controllers\Api\ProdutoController;
 use App\Http\Controllers\Api\ReciboLancamentoController;
+use App\Http\Controllers\Api\ReciboVendaController;
 use App\Http\Controllers\Api\RelatorioController;
 use App\Http\Controllers\Api\UsuarioController;
+use App\Http\Controllers\Api\VendaController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
@@ -59,9 +63,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::get('lancamentos', [LancamentoController::class, 'index']);
             Route::get('lancamentos/{lancamento}', [LancamentoController::class, 'show']);
             Route::get('lancamentos/{lancamento}/recibo', [ReciboLancamentoController::class, 'show'])->whereUuid('lancamento');
+            Route::get('lancamentos/{lancamento}/pagamento', [PagamentoLancamentoController::class, 'show'])->whereUuid('lancamento');
+            Route::get('lancamentos/{lancamento}/pagamento/calculo', [PagamentoLancamentoController::class, 'calculo'])->whereUuid('lancamento');
             Route::get('despesas', [DespesaController::class, 'index']);
             Route::get('despesas/{despesa}', [DespesaController::class, 'show']);
             Route::get('categorias-despesas', [CategoriaDespesaController::class, 'index']);
+            Route::get('produtos', [ProdutoController::class, 'index']);
+            Route::get('vendas', [VendaController::class, 'index']);
+            Route::get('vendas/{venda}', [VendaController::class, 'show'])->whereUuid('venda');
+            Route::get('vendas/{venda}/recibo', [ReciboVendaController::class, 'show'])->whereUuid('venda');
             Route::get('formas-pagamento', [FormaPagamentoController::class, 'index']);
             Route::get('bancos', [EmpresaBancoController::class, 'index']);
             Route::middleware($permissao('visualizar_contas_bancarias'))->group(function () {
@@ -85,6 +95,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 ->middleware($permissao('alterar_lancamentos'));
             Route::delete('lancamentos/{lancamento}', [LancamentoController::class, 'destroy'])
                 ->middleware($permissao('alterar_lancamentos'));
+            Route::put('lancamentos/{lancamento}/pagamento', [PagamentoLancamentoController::class, 'update'])
+                ->whereUuid('lancamento')->middleware($permissao('pagar_lancamentos'));
+            Route::delete('lancamentos/{lancamento}/pagamento', [PagamentoLancamentoController::class, 'destroy'])
+                ->whereUuid('lancamento')->middleware($permissao('pagar_lancamentos'));
             Route::post('despesas', [DespesaController::class, 'store'])
                 ->middleware($permissao('incluir_despesas'));
             Route::put('despesas/{despesa}', [DespesaController::class, 'update'])
@@ -93,6 +107,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 ->middleware($permissao('registrar_pagamentos'));
             Route::put('despesas/{despesa}/abatimento', [AbatimentoDespesaController::class, 'update'])
                 ->middleware($permissao('autorizar_abatimentos'));
+            Route::middleware($permissao('registrar_vendas'))->group(function () {
+                Route::post('vendas', [VendaController::class, 'store']);
+                Route::put('vendas/{venda}', [VendaController::class, 'update'])->whereUuid('venda');
+                Route::post('vendas/{venda}/cancelar', [VendaController::class, 'cancelar'])->whereUuid('venda');
+                Route::put('vendas/{venda}/recebimento', [VendaController::class, 'receber'])->whereUuid('venda');
+            });
+            Route::middleware($permissao('cadastrar_produtos'))->group(function () {
+                Route::post('produtos', [ProdutoController::class, 'store']);
+                Route::put('produtos/{produto}', [ProdutoController::class, 'update'])->whereUuid('produto');
+            });
 
             // Configurações e permissões dos perfis: administrador (ou master)
             Route::middleware('can:administrar,empresa')->group(function () {

@@ -6,7 +6,9 @@ use App\Enums\Permissao;
 use App\Models\CategoriaDespesa;
 use App\Models\CentroCusto;
 use App\Models\Empresa;
+use App\Models\FormaPagamento;
 use App\Models\Fornecedor;
+use App\Models\Produto;
 use App\Services\FechamentoService;
 use App\Services\PainelService;
 use Carbon\CarbonImmutable;
@@ -286,5 +288,23 @@ abstract class Relatorio
     protected function opcoes(array $mapa): array
     {
         return collect($mapa)->map(fn (string $rotulo, string $valor) => ['valor' => $valor, 'rotulo' => $rotulo])->values()->all();
+    }
+
+    // ----- Vendas e pagamentos -----
+
+    /** @return array<string, mixed> */
+    protected function campoProduto(Empresa $empresa): array
+    {
+        $produtos = Produto::where('empresa_id', $empresa->id)->orderBy('nome')->pluck('nome', 'id')->all();
+
+        return ['chave' => 'produto_id', 'rotulo' => 'Produto', 'tipo' => 'select', 'opcoes' => $this->opcoes(['' => 'Todos', ...$produtos]), 'padrao' => ''];
+    }
+
+    /** @return array<string, mixed> */
+    protected function campoForma(Empresa $empresa): array
+    {
+        $formas = FormaPagamento::where('empresa_id', $empresa->id)->orderBy('nome')->pluck('nome', 'id')->all();
+
+        return ['chave' => 'forma_pagamento_id', 'rotulo' => 'Forma de pagamento', 'tipo' => 'select', 'opcoes' => $this->opcoes(['' => 'Todas', ...$formas]), 'padrao' => ''];
     }
 }

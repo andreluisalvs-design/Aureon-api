@@ -22,6 +22,10 @@ class LancamentoService
                 $lancamento = $empresa->lancamentos()->lockForUpdate()->findOrFail($lancamento->getKey());
             }
 
+            if ($lancamento?->pagamento()->exists()) {
+                throw new RegraNegocioException('Este lançamento já foi pago. Desfaça o pagamento antes de alterá-lo.');
+            }
+
             if ($lancamento && $this->periodoFechado($empresa, $lancamento->periodo_inicio->toDateString(), $lancamento->periodo_fim->toDateString())) {
                 throw new RegraNegocioException('Recebimento pertence a uma competência fechada.');
             }
@@ -32,6 +36,7 @@ class LancamentoService
 
             $lancamento ??= $empresa->lancamentos()->make();
             $lancamento->fill($dados);
+            $this->calcularFrete($lancamento);
             $this->classificacao->validar($empresa, $usuario, $lancamento);
             $lancamento->save();
 
@@ -44,12 +49,33 @@ class LancamentoService
         DB::transaction(function () use ($empresa, $lancamento) {
             $empresa->travar();
 
+            if ($lancamento->pagamento()->exists()) {
+                throw new RegraNegocioException('Este lançamento já foi pago. Desfaça o pagamento antes de excluí-lo.');
+            }
+
             if ($this->periodoFechado($empresa, $lancamento->periodo_inicio->toDateString(), $lancamento->periodo_fim->toDateString())) {
                 throw new RegraNegocioException('Recebimento pertence a uma competência fechada.');
             }
 
             $lancamento->delete();
         });
+    }
+
+    /**
+     * Frete por litro: o valor do frete é calculado sobre todos os litros entregues
+     * (cota consumo, excesso e ácido). Sem valor por litro, vale o frete informado.
+     */
+    private function calcularFrete(Lancamento $lancamento): void
+    {
+        if ($lancamento->frete_por_litro === null) {
+            return;
+        }
+
+        $litros = (float) $lancamento->quantidade_litros
+            + (float) $lancamento->litros_excesso
+            + (float) $lancamento->litros_acido;
+
+        $lancamento->frete = round($litros * (float) $lancamento->frete_por_litro, 2);
     }
 
     private function periodoFechado(Empresa $empresa, string $inicio, string $fim): bool

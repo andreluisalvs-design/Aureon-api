@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Despesa;
 use App\Models\Fornecedor;
+use App\Support\DatasPagamento;
 use Illuminate\Validation\Rule;
 
 class DespesaRequest extends RequisicaoEmpresa
@@ -29,7 +30,7 @@ class DespesaRequest extends RequisicaoEmpresa
             'beneficiario' => ['nullable', 'string', 'max:255'],
             'data_competencia' => ['required', 'date_format:Y-m-d'],
             'data_vencimento' => ['nullable', 'date_format:Y-m-d'],
-            'data_pagamento' => ['nullable', 'required_if:status,pago', 'date_format:Y-m-d'],
+            'data_pagamento' => ['nullable', 'required_if:status,pago', ...DatasPagamento::regras()],
             'valor' => ['required', 'numeric', 'gt:0', 'max:999999999999', 'decimal:0,2'],
             'status' => ['required', Rule::in(Despesa::STATUS)],
             'abatimento_confirmado' => ['sometimes', 'boolean'],
@@ -41,6 +42,7 @@ class DespesaRequest extends RequisicaoEmpresa
     {
         return [
             'data_pagamento.required_if' => 'Informe a data do pagamento.',
+            ...DatasPagamento::mensagens('data_pagamento'),
             'fornecedor_id.exists' => 'Selecione um produtor de leite cadastrado nesta empresa.',
             'pessoa_id.exists' => 'Selecione uma pessoa cadastrada nesta empresa.',
         ];

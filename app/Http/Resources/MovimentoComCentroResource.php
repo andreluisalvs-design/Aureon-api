@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\Permissao;
 use App\Models\Despesa;
 use App\Models\Empresa;
+use App\Models\Lancamento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,10 @@ class MovimentoComCentroResource extends JsonResource
     {
         $empresa = $request->route('empresa');
         $dados = $this->resource->attributesToArray();
+        if ($this->resource instanceof Lancamento && $this->resource->relationLoaded('pagamento')) {
+            // Resumo do pagamento ao produtor (sem a imagem da assinatura).
+            $dados['pagamento'] = $this->resource->pagamento?->toArray();
+        }
         if ($empresa instanceof Empresa && $empresa->getKey() === $this->resource->empresa_id
             && Gate::allows('executar', [$empresa, Permissao::VisualizarCentrosCustos])) {
             $centro = $this->resource->loadMissing('centroCusto:id,codigo,nome')->centroCusto;

@@ -98,7 +98,7 @@ class PainelService
                 ->groupBy('f.id', 'f.codigo', 'f.nome')
                 ->orderByDesc('litros')
                 ->limit(5)
-                ->get(['f.id as fornecedor_id', 'f.codigo', 'f.nome', DB::raw('SUM(l.quantidade_litros) AS litros')]),
+                ->get(['f.id as fornecedor_id', 'f.codigo', 'f.nome', DB::raw('SUM(l.total_litros) AS litros')]),
             'despesas_situacao' => $this->situacaoDespesas($empresa, $inicioPeriodo, $fimAtual, $hoje),
             'proximos_vencimentos' => (clone $pendentes)
                 ->whereNotNull('data_vencimento')
@@ -167,8 +167,8 @@ class PainelService
             ->map(function (Empresa $empresa) use ($inicio, $fim, $anterior) {
                 $totais = $this->lancamentos($empresa)
                     ->whereBetween('l.periodo_inicio', [$inicio, $fim])
-                    ->selectRaw('COALESCE(SUM(l.quantidade_litros), 0) AS litros')
-                    ->selectRaw('COALESCE(SUM(ROUND(l.quantidade_litros * l.preco_litro, 2)), 0) AS valor_bruto')
+                    ->selectRaw('COALESCE(SUM(l.total_litros), 0) AS litros')
+                    ->selectRaw('COALESCE(SUM(l.valor_bruto), 0) AS valor_bruto')
                     ->first();
 
                 return (object) [
@@ -215,8 +215,8 @@ class PainelService
             ->groupByRaw($competencia)
             ->get([
                 DB::raw("{$competencia} AS competencia"),
-                DB::raw('SUM(l.quantidade_litros) AS litros'),
-                DB::raw('SUM(ROUND(l.quantidade_litros * l.preco_litro, 2)) AS valor_bruto'),
+                DB::raw('SUM(l.total_litros) AS litros'),
+                DB::raw('SUM(l.valor_bruto) AS valor_bruto'),
             ]);
     }
 

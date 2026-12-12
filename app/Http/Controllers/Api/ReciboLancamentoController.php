@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Recibo em PDF de um lançamento de produção: o que o produtor entregou no
- * período e o valor apurado. Aberto a quem consulta os lançamentos da empresa.
+ * Demonstrativo de recebimento de leite em PDF, com o recibo para o produtor
+ * assinar: créditos de fornecimento (cota consumo, excesso, ácido), débitos e
+ * líquido a receber. Aberto a quem consulta os lançamentos da empresa.
  */
 class ReciboLancamentoController extends Controller
 {
@@ -27,7 +28,7 @@ class ReciboLancamentoController extends Controller
 
     public function show(Request $request, Empresa $empresa, string $lancamento): Response
     {
-        $modelo = $empresa->lancamentos()->with(['fornecedor', 'centroCusto:id,codigo,nome'])->findOrFail($lancamento);
+        $modelo = $empresa->lancamentos()->with(['fornecedor', 'pagamento.formaPagamento:id,nome', 'pagamento.banco:id,codigo,nome'])->findOrFail($lancamento);
         $agora = CarbonImmutable::now(FechamentoService::FUSO);
 
         $competencia = $this->painel->competenciaDe(CarbonImmutable::parse($modelo->periodo_fim->toDateString()));
@@ -36,8 +37,21 @@ class ReciboLancamentoController extends Controller
             ->whereDate('competencia', $competencia->toDateString())
             ->exists();
 
-        $bruto = round((float) $modelo->quantidade_litros * (float) $modelo->preco_litro, 2);
-        $liquido = round($bruto + (float) $modelo->creditos - (float) $modelo->descontos, 2);
+        // Linhas do crédito de fornecimento, na ordem do demonstrativo em papel.
+        $linhas = collect([
+            ['Cota consumo', $modelo->quantidade_litros, $modelo->preco_litro],
+            ['Excesso', $modelo->litros_excesso, $modelo->preco_excesso],
+            ['Ácido', $modelo->litros_acido, $modelo->preco_acido],
+        ])->map(fn (array $l) => [
+            'descricao' => $l[0],
+            'litros' => (float) $l[1],
+            'preco' => (float) $l[2],
+            'valor' => round((float) $l[1] * (float) $l[2], 2),
+        ]);
+
+        $bruto = (float) $modelo->valor_bruto;
+        $somas = round($bruto + (float) $modelo->creditos, 2);
+        $liquido = round($somas - (float) $modelo->total_descontos, 2);
 
         // PIX e dados bancários só para quem pode vê-los no cadastro.
         $verDadosBancarios = Gate::allows('executar', [$empresa, Permissao::VisualizarDadosBancariosFornecedores]);
@@ -50,7 +64,10 @@ class ReciboLancamentoController extends Controller
             'lancamento' => $modelo,
             'produtor' => $modelo->fornecedor,
             'numero' => $numero,
+            'linhas' => $linhas,
+            'pagamento' => $modelo->pagamento,
             'bruto' => $bruto,
+            'somas' => $somas,
             'liquido' => $liquido,
             'extenso' => $liquido >= 0 ? Extenso::reais($liquido) : 'menos '.Extenso::reais(abs($liquido)),
             'competencia' => ucfirst(self::MESES[$competencia->month - 1]).'/'.$competencia->year,

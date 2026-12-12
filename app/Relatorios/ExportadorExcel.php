@@ -27,6 +27,7 @@ class ExportadorExcel
     private const FORMATOS = [
         'inteiro' => '#,##0',
         'litros' => '#,##0.0##',
+        'quilos' => '#,##0.0##',
         'moeda' => '"R$" #,##0.00',
         'preco' => '"R$" #,##0.0000',
         'percentual' => '0.0%',

@@ -10,7 +10,10 @@ use App\Relatorios\Tipos\DespesasCategoria;
 use App\Relatorios\Tipos\FechamentoMensal;
 use App\Relatorios\Tipos\Fornecedores;
 use App\Relatorios\Tipos\Lancamentos;
+use App\Relatorios\Tipos\PagamentosLeite;
 use App\Relatorios\Tipos\ProducaoFornecedores;
+use App\Relatorios\Tipos\Vendas;
+use App\Relatorios\Tipos\VendasProdutos;
 use Illuminate\Support\Facades\Gate;
 
 /** Relatórios disponíveis, na ordem em que aparecem no menu. */
@@ -20,9 +23,12 @@ class Catalogo
     private const RELATORIOS = [
         ProducaoFornecedores::class,
         Lancamentos::class,
+        PagamentosLeite::class,
         Despesas::class,
         DespesasCategoria::class,
         ContasPagar::class,
+        Vendas::class,
+        VendasProdutos::class,
         FechamentoMensal::class,
         Fornecedores::class,
     ];

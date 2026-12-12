@@ -53,6 +53,7 @@ class ProducaoFornecedores extends Relatorio
     {
         $linhas = DB::table('lancamentos as l')
             ->join('fornecedores as f', 'f.id', '=', 'l.fornecedor_id')
+            ->leftJoin('pagamentos_lancamentos as p', 'p.lancamento_id', '=', 'l.id')
             ->where('l.empresa_id', $empresa->id)
             ->where('l.periodo_inicio', '<=', $filtros['fim'])
             ->where('l.periodo_fim', '>=', $filtros['inicio'])
@@ -63,10 +64,12 @@ class ProducaoFornecedores extends Relatorio
             ->get([
                 'f.codigo', 'f.nome',
                 DB::raw('COUNT(*) AS lancamentos'),
-                DB::raw('SUM(l.quantidade_litros) AS litros'),
-                DB::raw('SUM(ROUND(l.quantidade_litros * l.preco_litro, 2)) AS bruto'),
+                DB::raw('SUM(l.total_litros) AS litros'),
+                DB::raw('SUM(l.valor_bruto) AS bruto'),
                 DB::raw('SUM(l.creditos) AS creditos'),
-                DB::raw('SUM(l.descontos) AS descontos'),
+                DB::raw('SUM(l.total_descontos) AS descontos'),
+                DB::raw('COALESCE(SUM(p.valor), 0) AS pago'),
+                DB::raw('SUM(CASE WHEN p.id IS NULL THEN l.valor_bruto + l.creditos - l.total_descontos ELSE 0 END) AS aberto'),
             ])
             ->map(function ($l) {
                 $litros = (float) $l->litros;
@@ -83,6 +86,8 @@ class ProducaoFornecedores extends Relatorio
                     'creditos' => (float) $l->creditos,
                     'descontos' => (float) $l->descontos,
                     'liquido' => $liquido,
+                    'pago' => round((float) $l->pago, 2),
+                    'aberto' => round((float) $l->aberto, 2),
                 ];
             })
             ->all();
@@ -100,14 +105,16 @@ class ProducaoFornecedores extends Relatorio
             ],
             colunas: [
                 new Coluna('codigo', 'Cód.', 'texto', 8),
-                new Coluna('fornecedor', 'Produtor', 'texto', 30),
+                new Coluna('fornecedor', 'Produtor', 'texto', 26),
                 new Coluna('lancamentos', 'Lanç.', 'inteiro', 8),
                 new Coluna('litros', 'Litros', 'litros', 14),
                 new Coluna('preco_medio', 'Preço médio', 'preco', 13),
                 new Coluna('bruto', 'Bruto', 'moeda', 15),
                 new Coluna('creditos', 'Créditos', 'moeda', 13),
                 new Coluna('descontos', 'Descontos', 'moeda', 13),
-                new Coluna('liquido', 'Líquido', 'moeda', 15),
+                new Coluna('liquido', 'Líquido', 'moeda', 14),
+                new Coluna('pago', 'Pago', 'moeda', 14),
+                new Coluna('aberto', 'Em aberto', 'moeda', 14),
             ],
             linhas: $linhas,
             totais: [
@@ -119,15 +126,18 @@ class ProducaoFornecedores extends Relatorio
                 'creditos' => round($soma('creditos'), 2),
                 'descontos' => round($soma('descontos'), 2),
                 'liquido' => round($soma('liquido'), 2),
+                'pago' => round($soma('pago'), 2),
+                'aberto' => round($soma('aberto'), 2),
             ],
             resumo: [
                 ['rotulo' => 'Produtores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
                 ['rotulo' => 'Litros', 'valor' => $litros, 'tipo' => 'litros'],
                 ['rotulo' => 'Preço médio', 'valor' => $litros > 0 ? round($soma('bruto') / $litros, 4) : 0, 'tipo' => 'preco'],
                 ['rotulo' => 'Líquido', 'valor' => round($soma('liquido'), 2), 'tipo' => 'moeda'],
+                ['rotulo' => 'Em aberto', 'valor' => round($soma('aberto'), 2), 'tipo' => 'moeda'],
             ],
             paisagem: true,
-            observacao: 'Considera os lançamentos cujo período toca o intervalo informado.',
+            observacao: 'Considera os lançamentos cujo período toca o intervalo informado. "Pago" é o valor pago aos produtores, já descontados os abatimentos; "Em aberto" é o líquido dos lançamentos sem pagamento.',
         );
     }
 }

@@ -28,6 +28,10 @@ class Empresa extends Model
             foreach (Permissao::padroes() as $perfil => $permissoes) {
                 $empresa->definirPermissoes($perfil, $permissoes);
             }
+            // E com os produtos da casa, por kg.
+            foreach (Produto::PADROES as [$codigo, $nome]) {
+                $empresa->produtos()->create(['codigo' => $codigo, 'nome' => $nome, 'unidade' => 'kg']);
+            }
         });
     }
 
@@ -67,6 +71,16 @@ class Empresa extends Model
     public function categoriasDespesas(): HasMany
     {
         return $this->hasMany(CategoriaDespesa::class);
+    }
+
+    public function produtos(): HasMany
+    {
+        return $this->hasMany(Produto::class);
+    }
+
+    public function vendas(): HasMany
+    {
+        return $this->hasMany(Venda::class);
     }
 
     public function formasPagamento(): HasMany
