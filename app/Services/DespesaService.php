@@ -55,7 +55,9 @@ class DespesaService
             }
 
             $this->classificacao->validar($empresa, $usuario, $despesa);
-            if ($envolvePagamento && array_key_exists('centro_custo_bloqueado', $despesa->getAttributes())) {
+            // Inclui despesas criadas já pagas: antes a trava só era gravada quando o
+            // atributo já vinha do banco, e uma despesa nova paga ficava destravada.
+            if ($envolvePagamento) {
                 $despesa->centro_custo_bloqueado = true;
             }
 

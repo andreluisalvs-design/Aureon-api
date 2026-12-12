@@ -3,13 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Models\Despesa;
+use App\Models\Fornecedor;
 use Illuminate\Validation\Rule;
 
 class DespesaRequest extends RequisicaoEmpresa
 {
     protected function prepareForValidation(): void
     {
-        $this->textosOpcionais(['beneficiario', 'observacoes', 'fornecedor_id', 'forma_pagamento_id', 'data_vencimento', 'data_pagamento']);
+        $this->textosOpcionais(['beneficiario', 'observacoes', 'fornecedor_id', 'pessoa_id', 'forma_pagamento_id', 'data_vencimento', 'data_pagamento']);
     }
 
     public function rules(): array
@@ -19,7 +20,10 @@ class DespesaRequest extends RequisicaoEmpresa
         return [
             'categoria_id' => ['required', 'uuid', Rule::exists('categorias_despesas', 'id')->where('empresa_id', $empresaId)],
             'centro_custo_id' => ['nullable', 'uuid'],
-            'fornecedor_id' => ['nullable', 'uuid', Rule::exists('fornecedores', 'id')->where('empresa_id', $empresaId)],
+            // Abatimento: só produtor, porque é descontado no fechamento do leite.
+            'fornecedor_id' => ['nullable', 'uuid', Rule::exists('fornecedores', 'id')->where('empresa_id', $empresaId)->where('tipo', Fornecedor::PRODUTOR)],
+            // Favorecido: qualquer pessoa cadastrada na empresa.
+            'pessoa_id' => ['nullable', 'uuid', Rule::exists('fornecedores', 'id')->where('empresa_id', $empresaId)],
             'forma_pagamento_id' => ['nullable', 'uuid', Rule::exists('formas_pagamento', 'id')->where('empresa_id', $empresaId)],
             'descricao' => ['required', 'string', 'max:255'],
             'beneficiario' => ['nullable', 'string', 'max:255'],
@@ -35,6 +39,10 @@ class DespesaRequest extends RequisicaoEmpresa
 
     public function messages(): array
     {
-        return ['data_pagamento.required_if' => 'Informe a data do pagamento.'];
+        return [
+            'data_pagamento.required_if' => 'Informe a data do pagamento.',
+            'fornecedor_id.exists' => 'Selecione um produtor de leite cadastrado nesta empresa.',
+            'pessoa_id.exists' => 'Selecione uma pessoa cadastrada nesta empresa.',
+        ];
     }
 }

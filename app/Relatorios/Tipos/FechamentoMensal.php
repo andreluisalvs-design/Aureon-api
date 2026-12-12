@@ -30,7 +30,7 @@ class FechamentoMensal extends Relatorio
 
     public function descricao(): string
     {
-        return 'Valores de cada fornecedor em um fechamento efetivado: litros, bruto, créditos, descontos, abatimentos e líquido pago.';
+        return 'Valores de cada produtor em um fechamento efetivado: litros, bruto, créditos, descontos, abatimentos e líquido pago.';
     }
 
     public function grupo(): string
@@ -56,7 +56,7 @@ class FechamentoMensal extends Relatorio
                 'opcoes' => $competencias->map(fn ($c) => ['valor' => $c->toDateString(), 'rotulo' => $this->mes($c->toDateString())])->values()->all(),
                 'padrao' => $competencias->first()?->toDateString(),
             ],
-            ['chave' => 'fornecedor_id', 'rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
+            $this->campoProdutor(),
         ];
     }
 
@@ -106,7 +106,7 @@ class FechamentoMensal extends Relatorio
             ],
             colunas: [
                 new Coluna('codigo', 'Cód.', 'texto', 8),
-                new Coluna('fornecedor', 'Fornecedor', 'texto', 30),
+                new Coluna('fornecedor', 'Produtor', 'texto', 30),
                 new Coluna('lancamentos', 'Lanç.', 'inteiro', 8),
                 new Coluna('litros', 'Litros', 'litros', 13),
                 new Coluna('bruto', 'Bruto', 'moeda', 14),
@@ -127,7 +127,7 @@ class FechamentoMensal extends Relatorio
                 'liquido' => round($soma('liquido'), 2),
             ],
             resumo: [
-                ['rotulo' => 'Fornecedores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
+                ['rotulo' => 'Produtores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
                 ['rotulo' => 'Litros', 'valor' => $soma('litros'), 'tipo' => 'litros'],
                 ['rotulo' => 'Abatimentos', 'valor' => round($soma('abatimentos'), 2), 'tipo' => 'moeda'],
                 ['rotulo' => 'Líquido pago', 'valor' => round($soma('liquido'), 2), 'tipo' => 'moeda'],

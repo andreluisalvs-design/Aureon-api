@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\LancamentoController;
 use App\Http\Controllers\Api\PagamentoDespesaController;
 use App\Http\Controllers\Api\PainelController;
 use App\Http\Controllers\Api\PermissaoPerfilController;
+use App\Http\Controllers\Api\ReciboLancamentoController;
 use App\Http\Controllers\Api\RelatorioController;
 use App\Http\Controllers\Api\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +58,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::get('fornecedores/{fornecedor}', [FornecedorController::class, 'show']);
             Route::get('lancamentos', [LancamentoController::class, 'index']);
             Route::get('lancamentos/{lancamento}', [LancamentoController::class, 'show']);
+            Route::get('lancamentos/{lancamento}/recibo', [ReciboLancamentoController::class, 'show'])->whereUuid('lancamento');
             Route::get('despesas', [DespesaController::class, 'index']);
             Route::get('despesas/{despesa}', [DespesaController::class, 'show']);
             Route::get('categorias-despesas', [CategoriaDespesaController::class, 'index']);

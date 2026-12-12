@@ -28,9 +28,9 @@ enum Permissao: string
     public function nome(): string
     {
         return match ($this) {
-            self::IncluirFornecedores => 'Incluir fornecedores',
-            self::EditarFornecedores => 'Editar fornecedores',
-            self::VisualizarDadosBancariosFornecedores => 'Visualizar dados bancários de fornecedores',
+            self::IncluirFornecedores => 'Incluir pessoas',
+            self::EditarFornecedores => 'Editar pessoas',
+            self::VisualizarDadosBancariosFornecedores => 'Visualizar dados bancários de pessoas',
             self::VisualizarContasBancarias => 'Visualizar contas bancárias',
             self::VisualizarCentrosCustos => 'Visualizar centros de custos',
             self::IncluirLancamentos => 'Incluir lançamentos',
@@ -47,9 +47,9 @@ enum Permissao: string
     public function descricao(): string
     {
         return match ($this) {
-            self::IncluirFornecedores => 'Cadastrar novos produtores.',
-            self::EditarFornecedores => 'Mudar dados, preço por litro e situação de fornecedores.',
-            self::VisualizarDadosBancariosFornecedores => 'Consultar PIX e dados bancários no cadastro de fornecedores.',
+            self::IncluirFornecedores => 'Cadastrar produtores, fornecedores, clientes e demais pessoas.',
+            self::EditarFornecedores => 'Mudar dados, tipo, preço por litro e situação dos cadastros.',
+            self::VisualizarDadosBancariosFornecedores => 'Consultar PIX e dados bancários no cadastro de pessoas.',
             self::VisualizarContasBancarias => 'Consultar as contas da empresa com os dados bancários mascarados.',
             self::VisualizarCentrosCustos => 'Consultar os centros de custos da empresa.',
             self::IncluirLancamentos => 'Registrar os litros entregues por período.',
@@ -66,7 +66,7 @@ enum Permissao: string
     public function grupo(): string
     {
         return match ($this) {
-            self::IncluirFornecedores, self::EditarFornecedores, self::VisualizarDadosBancariosFornecedores => 'Fornecedores',
+            self::IncluirFornecedores, self::EditarFornecedores, self::VisualizarDadosBancariosFornecedores => 'Pessoas',
             self::IncluirLancamentos, self::AlterarLancamentos => 'Lançamentos',
             self::IncluirDespesas, self::AlterarDespesas, self::RegistrarPagamentos, self::AutorizarAbatimentos => 'Despesas',
             self::ConsultarFechamentos, self::EfetivarFechamentos => 'Fechamento mensal',

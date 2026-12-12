@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Fornecedor;
 use Illuminate\Validation\Rule;
 
 class LancamentoRequest extends RequisicaoEmpresa
@@ -20,7 +21,8 @@ class LancamentoRequest extends RequisicaoEmpresa
         return [
             'fornecedor_id' => [
                 'required', 'uuid',
-                Rule::exists('fornecedores', 'id')->where('empresa_id', $this->empresa()->id),
+                // Lançamento de leite só vincula pessoa do tipo produtor.
+                Rule::exists('fornecedores', 'id')->where('empresa_id', $this->empresa()->id)->where('tipo', Fornecedor::PRODUTOR),
                 Rule::unique('lancamentos')
                     ->where('periodo_inicio', $this->input('periodo_inicio'))
                     ->where('periodo_fim', $this->input('periodo_fim'))
@@ -41,6 +43,7 @@ class LancamentoRequest extends RequisicaoEmpresa
     {
         return [
             'fornecedor_id.unique' => 'Já existe um lançamento para este fornecedor e período.',
+            'fornecedor_id.exists' => 'Selecione um produtor de leite cadastrado nesta empresa.',
             'periodo_fim.after_or_equal' => 'Verifique o período informado.',
         ];
     }

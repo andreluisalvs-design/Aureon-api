@@ -4,11 +4,14 @@ namespace App\Relatorios;
 
 use App\Enums\Permissao;
 use App\Models\CategoriaDespesa;
+use App\Models\CentroCusto;
 use App\Models\Empresa;
 use App\Models\Fornecedor;
 use App\Services\FechamentoService;
 use App\Services\PainelService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -28,7 +31,8 @@ abstract class Relatorio
     abstract public function grupo(): string;
 
     /**
-     * Filtros do formulário. Tipos: data, select (com opcoes), fornecedor, categoria.
+     * Filtros do formulário. Tipos: data, select (com opcoes), produtor, pessoa,
+     * categoria e centro (as opções destes quatro o front busca na API).
      *
      * @return list<array<string, mixed>>
      */
@@ -136,11 +140,131 @@ abstract class Relatorio
     /**
      * @return array{rotulo: string, valor: string}
      */
-    protected function filtroFornecedor(Empresa $empresa, ?string $id): array
+    protected function filtroFornecedor(Empresa $empresa, ?string $id, string $rotulo = 'Produtor'): array
     {
         $fornecedor = $id ? Fornecedor::where('empresa_id', $empresa->id)->find($id) : null;
 
-        return ['rotulo' => 'Fornecedor', 'valor' => $fornecedor ? "{$fornecedor->codigo} - {$fornecedor->nome}" : 'Todos'];
+        return ['rotulo' => $rotulo, 'valor' => $fornecedor ? "{$fornecedor->codigo} - {$fornecedor->nome}" : 'Todos'];
+    }
+
+    // ----- Pessoas e centros de custos -----
+
+    /** Valor do filtro de centro que pede só o que não tem centro. */
+    protected const SEM_CENTRO = 'sem';
+
+    /**
+     * Filtro de produtor de leite (o front lista só pessoas do tipo produtor).
+     *
+     * @return array<string, mixed>
+     */
+    protected function campoProdutor(): array
+    {
+        return ['chave' => 'fornecedor_id', 'rotulo' => 'Produtor', 'tipo' => 'produtor'];
+    }
+
+    /**
+     * Filtro de qualquer pessoa cadastrada.
+     *
+     * @return array<string, mixed>
+     */
+    protected function campoPessoa(): array
+    {
+        return ['chave' => 'pessoa_id', 'rotulo' => 'Pessoa', 'tipo' => 'pessoa'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function campoTipoPessoa(): array
+    {
+        return [
+            'chave' => 'tipo_pessoa',
+            'rotulo' => 'Tipo de pessoa',
+            'tipo' => 'select',
+            'opcoes' => $this->opcoes(['' => 'Todos os tipos', ...Fornecedor::NOMES_TIPOS]),
+            'padrao' => '',
+        ];
+    }
+
+    /**
+     * Filtro de centro de custos (o front lista os centros e a opção "sem centro").
+     *
+     * @return array<string, mixed>
+     */
+    protected function campoCentro(): array
+    {
+        return ['chave' => 'centro_custo_id', 'rotulo' => 'Centro de custos', 'tipo' => 'centro'];
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    protected function regraTipoPessoa(): array
+    {
+        return ['nullable', Rule::in(Fornecedor::TIPOS)];
+    }
+
+    /**
+     * Aceita "sem" (sem centro) ou um centro desta empresa.
+     *
+     * @return array<int, mixed>
+     */
+    protected function regraCentro(Empresa $empresa): array
+    {
+        return [
+            'nullable',
+            'string',
+            function (string $atributo, mixed $valor, \Closure $falhar) use ($empresa) {
+                if ($valor === self::SEM_CENTRO) {
+                    return;
+                }
+
+                $existe = is_string($valor) && Str::isUuid($valor)
+                    && CentroCusto::where('empresa_id', $empresa->id)->whereKey($valor)->exists();
+
+                if (! $existe) {
+                    $falhar('Selecione um centro de custos cadastrado nesta empresa.');
+                }
+            },
+        ];
+    }
+
+    /** Aplica o filtro de centro na coluna informada (ex.: l.centro_custo_id). */
+    protected function aplicarCentro(Builder $consulta, string $coluna, ?string $centro): Builder
+    {
+        return match ($centro) {
+            null, '' => $consulta,
+            self::SEM_CENTRO => $consulta->whereNull($coluna),
+            default => $consulta->where($coluna, $centro),
+        };
+    }
+
+    /**
+     * @return array{rotulo: string, valor: string}
+     */
+    protected function filtroCentro(Empresa $empresa, ?string $centro): array
+    {
+        $valor = match ($centro) {
+            null, '' => 'Todos',
+            self::SEM_CENTRO => 'Sem centro de custos',
+            default => ($c = CentroCusto::where('empresa_id', $empresa->id)->find($centro)) ? "{$c->codigo} - {$c->nome}" : 'Todos',
+        };
+
+        return ['rotulo' => 'Centro de custos', 'valor' => $valor];
+    }
+
+    /**
+     * @return array{rotulo: string, valor: string}
+     */
+    protected function filtroTipoPessoa(?string $tipo): array
+    {
+        return ['rotulo' => 'Tipo de pessoa', 'valor' => Fornecedor::NOMES_TIPOS[$tipo ?? ''] ?? 'Todos'];
+    }
+
+    /** "CODIGO - Nome" do centro, ou travessão quando não há centro. */
+    protected function nomeCentro(?string $codigo, ?string $nome): string
+    {
+        return $codigo ? "{$codigo} - {$nome}" : '—';
     }
 
     /**

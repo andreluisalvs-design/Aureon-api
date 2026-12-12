@@ -19,7 +19,7 @@ class Despesa extends Model
     protected $fillable = [
         'categoria_id', 'fornecedor_id', 'forma_pagamento_id', 'descricao',
         'beneficiario', 'data_competencia', 'data_vencimento', 'data_pagamento',
-        'valor', 'status', 'observacoes', 'centro_custo_id',
+        'valor', 'status', 'observacoes', 'centro_custo_id', 'pessoa_id',
     ];
 
     /** Identifica o usuário (às vezes o master): não sai na API. */
@@ -51,6 +51,12 @@ class Despesa extends Model
     public function fornecedor(): BelongsTo
     {
         return $this->belongsTo(Fornecedor::class);
+    }
+
+    /** Pessoa favorecida (qualquer tipo de cadastro), independente do abatimento. */
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Fornecedor::class, 'pessoa_id');
     }
 
     public function centroCusto(): BelongsTo
