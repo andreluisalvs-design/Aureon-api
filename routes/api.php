@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BancoController;
 use App\Http\Controllers\Api\CategoriaDespesaController;
 use App\Http\Controllers\Api\CentroCustoController;
+use App\Http\Controllers\Api\ChequeController;
 use App\Http\Controllers\Api\ContaBancariaController;
 use App\Http\Controllers\Api\DespesaController;
 use App\Http\Controllers\Api\EmpresaBancoController;
@@ -73,6 +74,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::get('vendas/{venda}', [VendaController::class, 'show'])->whereUuid('venda');
             Route::get('vendas/{venda}/recibo', [ReciboVendaController::class, 'show'])->whereUuid('venda');
             Route::get('formas-pagamento', [FormaPagamentoController::class, 'index']);
+            Route::get('cheques', [ChequeController::class, 'index']);
+            Route::get('cheques/{cheque}', [ChequeController::class, 'show'])->whereUuid('cheque');
             Route::get('bancos', [EmpresaBancoController::class, 'index']);
             Route::middleware($permissao('visualizar_contas_bancarias'))->group(function () {
                 Route::get('contas-bancarias', [ContaBancariaController::class, 'index']);
@@ -112,6 +115,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::put('vendas/{venda}', [VendaController::class, 'update'])->whereUuid('venda');
                 Route::post('vendas/{venda}/cancelar', [VendaController::class, 'cancelar'])->whereUuid('venda');
                 Route::put('vendas/{venda}/recebimento', [VendaController::class, 'receber'])->whereUuid('venda');
+            });
+            Route::middleware($permissao('conferir_cheques'))->group(function () {
+                Route::post('cheques', [ChequeController::class, 'store']);
+                Route::put('cheques/{cheque}', [ChequeController::class, 'update'])->whereUuid('cheque');
+                Route::put('cheques/{cheque}/compensacao', [ChequeController::class, 'compensacao'])->whereUuid('cheque');
+                Route::put('cheques/{cheque}/devolucao', [ChequeController::class, 'devolucao'])->whereUuid('cheque');
+                Route::delete('cheques/{cheque}', [ChequeController::class, 'destroy'])->whereUuid('cheque');
             });
             Route::middleware($permissao('cadastrar_produtos'))->group(function () {
                 Route::post('produtos', [ProdutoController::class, 'store']);

@@ -37,6 +37,12 @@ class Venda extends Model
         return $this->hasMany(VendaItem::class)->orderBy('ordem');
     }
 
+    /** Cheques recebidos por esta venda: ela só fica paga quando forem compensados. */
+    public function cheques(): HasMany
+    {
+        return $this->hasMany(Cheque::class)->orderBy('data_bom_para');
+    }
+
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Fornecedor::class, 'cliente_id');

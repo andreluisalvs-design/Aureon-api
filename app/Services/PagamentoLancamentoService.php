@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\RegraNegocioException;
+use App\Models\Cheque;
 use App\Models\Empresa;
 use App\Models\Lancamento;
 use App\Models\PagamentoLancamento;
@@ -21,6 +22,7 @@ class PagamentoLancamentoService
     public function __construct(
         private readonly FechamentoService $fechamentos,
         private readonly PainelService $painel,
+        private readonly ChequeService $cheques,
     ) {}
 
     /**
@@ -84,11 +86,31 @@ class PagamentoLancamentoService
             }
 
             $calculo = $this->calcular($empresa, $lancamento);
+            $bomPara = $dados['cheque_bom_para'] ?? null;
+            unset($dados['cheque_bom_para']);
             $pagamento = $lancamento->pagamento()->firstOrNew();
             $pagamento->fill([...$dados, 'valor' => $calculo['valor'], 'valor_abatimentos' => $calculo['abatimentos']]);
             $pagamento->empresa_id = $empresa->id;
             $pagamento->registrado_por = $usuario->id;
             $pagamento->save();
+
+            // Pago em cheque: o nº do documento é o nº do cheque, que vai para a conferência.
+            $this->cheques->aplicarEmitido(
+                $empresa,
+                $usuario,
+                'lancamento_id',
+                $lancamento->id,
+                // Abatimentos que zeram o pagamento: não há cheque a entregar.
+                (float) $pagamento->valor > 0 && ChequeService::formaEhCheque($empresa, $pagamento->forma_pagamento_id),
+                [
+                    'valor' => $pagamento->valor,
+                    'pessoa_id' => $lancamento->fornecedor_id,
+                    'numero' => $pagamento->numero_documento,
+                    'banco_id' => $pagamento->banco_id,
+                    'data_bom_para' => $bomPara,
+                ],
+                ['data_bom_para' => $pagamento->data_pagamento->toDateString(), 'data_emissao' => $pagamento->data_pagamento->toDateString()],
+            );
 
             return $this->completo($pagamento);
         });
@@ -104,6 +126,7 @@ class PagamentoLancamentoService
                 throw new RegraNegocioException('Este lançamento ainda não foi pago.');
             }
 
+            $this->cheques->aplicarEmitido($empresa, null, 'lancamento_id', $lancamento->id, false, [], null);
             $pagamento->delete();
         });
     }
@@ -111,7 +134,9 @@ class PagamentoLancamentoService
     /** Pagamento com forma, banco e a imagem da assinatura, para a tela e o recibo. */
     public function completo(PagamentoLancamento $pagamento): PagamentoLancamento
     {
-        return $pagamento->load(['formaPagamento:id,nome', 'banco:id,codigo,nome', 'registradoPor:id,name'])
+        $pagamento->load(['formaPagamento:id,nome', 'banco:id,codigo,nome', 'registradoPor:id,name'])
             ->makeVisible('assinatura');
+
+        return $pagamento->setAttribute('cheque', Cheque::query()->where('lancamento_id', $pagamento->lancamento_id)->first()?->toArray());
     }
 }

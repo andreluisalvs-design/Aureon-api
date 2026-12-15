@@ -29,7 +29,7 @@ class LancamentoController extends Controller
         ]);
 
         $lancamentos = $empresa->lancamentos()
-            ->with(['centroCusto:id,codigo,nome', 'pagamento.formaPagamento:id,nome', 'pagamento.banco:id,codigo,nome'])
+            ->with(['centroCusto:id,codigo,nome', 'pagamento.formaPagamento:id,nome', 'pagamento.banco:id,codigo,nome', 'cheque'])
             ->when(($filtros['situacao'] ?? null) === 'pago', fn ($q) => $q->has('pagamento'))
             ->when(($filtros['situacao'] ?? null) === 'a_pagar', fn ($q) => $q->doesntHave('pagamento'))
             ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('fornecedor_id', $id))

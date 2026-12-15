@@ -72,4 +72,10 @@ class Lancamento extends Model
     {
         return $this->belongsTo(CentroCusto::class, 'centro_custo_id');
     }
+
+    /** Cheque emitido no pagamento ao produtor. */
+    public function cheque(): HasOne
+    {
+        return $this->hasOne(Cheque::class);
+    }
 }

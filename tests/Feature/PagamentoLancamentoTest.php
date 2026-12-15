@@ -115,8 +115,14 @@ class PagamentoLancamentoTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['forma_pagamento_id', 'assinatura']);
 
-        // Campos opcionais vazios são aceitos.
-        $this->putJson($this->url(), $this->pagamento(['numero_documento' => '', 'banco_id' => '', 'cidade' => '', 'assinatura' => null]))
+        // Em cheque, o nº do documento é o nº do cheque: obrigatório.
+        $this->putJson($this->url(), $this->pagamento(['numero_documento' => '']))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Informe o número do cheque e a data para quando ele é (bom para).');
+
+        // Em outra forma, os campos opcionais vazios são aceitos.
+        $pix = FormaPagamento::factory()->for($this->empresa)->create(['nome' => 'PIX']);
+        $this->putJson($this->url(), $this->pagamento(['forma_pagamento_id' => $pix->id, 'numero_documento' => '', 'banco_id' => '', 'cidade' => '', 'assinatura' => null]))
             ->assertOk()
             ->assertJsonPath('banco_id', null)
             ->assertJsonPath('assinado', false);

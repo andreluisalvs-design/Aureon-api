@@ -20,6 +20,10 @@ class MovimentoComCentroResource extends JsonResource
             // Resumo do pagamento ao produtor (sem a imagem da assinatura).
             $dados['pagamento'] = $this->resource->pagamento?->toArray();
         }
+        if ($this->resource->relationLoaded('cheque')) {
+            // Cheque emitido no pagamento (sem documento de titular: é da própria empresa).
+            $dados['cheque'] = $this->resource->cheque?->toArray();
+        }
         if ($empresa instanceof Empresa && $empresa->getKey() === $this->resource->empresa_id
             && Gate::allows('executar', [$empresa, Permissao::VisualizarCentrosCustos])) {
             $centro = $this->resource->loadMissing('centroCusto:id,codigo,nome')->centroCusto;

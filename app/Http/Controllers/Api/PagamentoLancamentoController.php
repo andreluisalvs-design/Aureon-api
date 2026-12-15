@@ -34,7 +34,7 @@ class PagamentoLancamentoController extends Controller
 
     public function update(Request $request, Empresa $empresa, string $lancamento): JsonResponse
     {
-        foreach (['numero_documento', 'cidade', 'assinado_por', 'observacoes', 'banco_id'] as $campo) {
+        foreach (['numero_documento', 'cidade', 'assinado_por', 'observacoes', 'banco_id', 'cheque_bom_para'] as $campo) {
             if (is_string($request->input($campo)) && trim($request->input($campo)) === '') {
                 $request->merge([$campo => null]);
             }
@@ -53,7 +53,11 @@ class PagamentoLancamentoController extends Controller
             'assinatura' => ['nullable', 'array:largura,altura,tracos', $this->validarAssinatura(...)],
             'assinado_por' => ['nullable', 'string', 'max:160'],
             'observacoes' => ['nullable', 'string', 'max:1000'],
+            // Data "bom para" do cheque, quando a forma é cheque (sem ela, vale a data do pagamento).
+            'cheque_bom_para' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:data_pagamento', 'before_or_equal:2100-12-31'],
         ], [
+            'cheque_bom_para.after_or_equal' => 'O cheque não pode ser para antes da data do pagamento.',
+            'cheque_bom_para.before_or_equal' => 'Confira o ano da data do cheque.',
             'forma_pagamento_id.required' => 'Escolha a forma de pagamento.',
             'forma_pagamento_id.exists' => 'Escolha uma forma de pagamento ativa desta empresa.',
             'banco_id.exists' => 'Escolha um banco ativo do catálogo.',

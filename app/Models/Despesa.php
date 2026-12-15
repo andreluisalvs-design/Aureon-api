@@ -73,4 +73,10 @@ class Despesa extends Model
     {
         return $this->hasOne(FechamentoDespesa::class);
     }
+
+    /** Cheque emitido para pagar esta despesa. */
+    public function cheque(): HasOne
+    {
+        return $this->hasOne(Cheque::class);
+    }
 }

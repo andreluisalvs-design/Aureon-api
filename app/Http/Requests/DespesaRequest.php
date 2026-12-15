@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Despesa;
 use App\Models\Fornecedor;
 use App\Support\DatasPagamento;
+use App\Support\RegrasCheque;
 use Illuminate\Validation\Rule;
 
 class DespesaRequest extends RequisicaoEmpresa
@@ -12,6 +13,19 @@ class DespesaRequest extends RequisicaoEmpresa
     protected function prepareForValidation(): void
     {
         $this->textosOpcionais(['beneficiario', 'observacoes', 'fornecedor_id', 'pessoa_id', 'forma_pagamento_id', 'data_vencimento', 'data_pagamento']);
+        RegrasCheque::normalizar($this, 'cheque.');
+    }
+
+    /** Dados do cheque emitido (opcional), sem o prefixo. */
+    public function cheque(): ?array
+    {
+        return is_array($this->validated('cheque')) ? RegrasCheque::extrair($this->validated(), 'cheque.') : null;
+    }
+
+    /** Dados da despesa, sem o cheque. */
+    public function despesa(): array
+    {
+        return array_diff_key($this->validated(), ['cheque' => true]);
     }
 
     public function rules(): array
@@ -35,6 +49,8 @@ class DespesaRequest extends RequisicaoEmpresa
             'status' => ['required', Rule::in(Despesa::STATUS)],
             'abatimento_confirmado' => ['sometimes', 'boolean'],
             'observacoes' => ['nullable', 'string', 'max:2000'],
+            'cheque' => ['nullable', 'array'],
+            ...(is_array($this->input('cheque')) ? RegrasCheque::regras($this->empresa(), 'emitido', 'cheque.', request: $this) : []),
         ];
     }
 
@@ -45,6 +61,7 @@ class DespesaRequest extends RequisicaoEmpresa
             ...DatasPagamento::mensagens('data_pagamento'),
             'fornecedor_id.exists' => 'Selecione um produtor de leite cadastrado nesta empresa.',
             'pessoa_id.exists' => 'Selecione uma pessoa cadastrada nesta empresa.',
+            ...RegrasCheque::mensagens('cheque.'),
         ];
     }
 }

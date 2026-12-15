@@ -27,7 +27,7 @@ class DespesaController extends Controller
         ]);
 
         $despesas = $empresa->despesas()
-            ->with('centroCusto:id,codigo,nome')
+            ->with(['centroCusto:id,codigo,nome', 'cheque'])
             ->withExists('fechamento as em_fechamento')
             ->when($filtros['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filtros['categoria_id'] ?? null, fn ($q, $v) => $q->where('categoria_id', $v))
@@ -43,14 +43,14 @@ class DespesaController extends Controller
 
     public function store(DespesaRequest $request, Empresa $empresa): JsonResponse
     {
-        $despesa = $this->servico->salvar($empresa, $request->user(), $request->validated());
+        $despesa = $this->servico->salvar($empresa, $request->user(), $request->despesa(), cheque: $request->cheque());
 
         return response()->json((new MovimentoComCentroResource($despesa))->resolve($request), 201);
     }
 
     public function show(Request $request, Empresa $empresa, string $despesa): JsonResponse
     {
-        $modelo = $empresa->despesas()->withExists('fechamento as em_fechamento')->findOrFail($despesa);
+        $modelo = $empresa->despesas()->with('cheque')->withExists('fechamento as em_fechamento')->findOrFail($despesa);
 
         return response()->json((new MovimentoComCentroResource($modelo))->resolve($request));
     }
@@ -59,7 +59,7 @@ class DespesaController extends Controller
     {
         $modelo = $empresa->despesas()->findOrFail($despesa);
 
-        $salva = $this->servico->salvar($empresa, $request->user(), $request->validated(), $modelo);
+        $salva = $this->servico->salvar($empresa, $request->user(), $request->despesa(), $modelo, $request->cheque());
 
         return response()->json((new MovimentoComCentroResource($salva))->resolve($request));
     }

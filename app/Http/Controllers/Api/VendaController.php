@@ -7,6 +7,7 @@ use App\Models\Empresa;
 use App\Models\Venda;
 use App\Services\VendaService;
 use App\Support\DatasPagamento;
+use App\Support\RegrasCheque;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,7 +28,7 @@ class VendaController extends Controller
         ]);
 
         $vendas = $empresa->vendas()
-            ->with(['itens.produto:id,codigo,nome,unidade', 'cliente:id,codigo,nome', 'formaPagamento:id,nome'])
+            ->with(['itens.produto:id,codigo,nome,unidade', 'cliente:id,codigo,nome', 'formaPagamento:id,nome', 'cheques:'.VendaService::CAMPOS_CHEQUE])
             ->when($filtros['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filtros['cliente_id'] ?? null, fn ($q, $v) => $q->where('cliente_id', $v))
             ->when($filtros['inicio'] ?? null, fn ($q, $v) => $q->where('data_venda', '>=', $v))
@@ -46,7 +47,8 @@ class VendaController extends Controller
 
     public function store(Request $request, Empresa $empresa): JsonResponse
     {
-        $venda = $this->servico->salvar($empresa, $request->user(), $this->validar($request, $empresa));
+        $dados = $this->validar($request, $empresa);
+        $venda = $this->servico->salvar($empresa, $request->user(), $this->semCheque($dados), cheque: $this->cheque($dados));
 
         return response()->json($venda, 201);
     }
@@ -55,7 +57,9 @@ class VendaController extends Controller
     {
         $modelo = $empresa->vendas()->findOrFail($venda);
 
-        return response()->json($this->servico->salvar($empresa, $request->user(), $this->validar($request, $empresa), $modelo));
+        $dados = $this->validar($request, $empresa);
+
+        return response()->json($this->servico->salvar($empresa, $request->user(), $this->semCheque($dados), $modelo, $this->cheque($dados)));
     }
 
     /** Registra o pagamento de uma venda a receber: data e, se quiser, a forma de pagamento. */
@@ -64,12 +68,20 @@ class VendaController extends Controller
         if ($request->input('forma_pagamento_id') === '') {
             $request->merge(['forma_pagamento_id' => null]);
         }
+        RegrasCheque::normalizar($request, 'cheque.');
         $dados = $request->validate([
             'data_recebimento' => ['required', ...DatasPagamento::regras()],
             'forma_pagamento_id' => ['nullable', 'uuid', Rule::exists('formas_pagamento', 'id')->where('empresa_id', $empresa->id)],
-        ], ['data_recebimento.required' => 'Informe a data do pagamento.', ...DatasPagamento::mensagens('data_recebimento')]);
+            ...$this->regrasCheque($request, $empresa),
+        ], ['data_recebimento.required' => 'Informe a data do pagamento.', ...DatasPagamento::mensagens('data_recebimento'), ...RegrasCheque::mensagens('cheque.')]);
 
-        return response()->json($this->servico->receber($empresa, $empresa->vendas()->findOrFail($venda), $dados));
+        return response()->json($this->servico->receber(
+            $empresa,
+            $empresa->vendas()->findOrFail($venda),
+            $this->semCheque($dados),
+            $request->user(),
+            $this->cheque($dados),
+        ));
     }
 
     public function cancelar(Empresa $empresa, string $venda): JsonResponse
@@ -86,7 +98,10 @@ class VendaController extends Controller
             }
         }
 
+        RegrasCheque::normalizar($request, 'cheque.');
+
         return $request->validate([
+            ...$this->regrasCheque($request, $empresa),
             'data_venda' => ['required', 'date_format:Y-m-d'],
             'data_vencimento' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:data_venda'],
             'cliente_id' => ['nullable', 'uuid', Rule::exists('fornecedores', 'id')->where('empresa_id', $empresa->id)],
@@ -109,6 +124,31 @@ class VendaController extends Controller
             'data_vencimento.after_or_equal' => 'O vencimento não pode ser antes da data da venda.',
             ...DatasPagamento::mensagens('data_recebimento'),
             'data_recebimento.after_or_equal' => 'O pagamento não pode ser antes da data da venda.',
+            ...RegrasCheque::mensagens('cheque.'),
         ]);
+    }
+
+    /** Dados opcionais do cheque ("cheque": {...}); o valor, se vazio, é o da venda. */
+    private function regrasCheque(Request $request, Empresa $empresa): array
+    {
+        if (! is_array($request->input('cheque'))) {
+            return ['cheque' => ['nullable', 'array']];
+        }
+
+        return [
+            'cheque' => ['nullable', 'array'],
+            ...RegrasCheque::regras($empresa, 'recebido', 'cheque.', request: $request),
+            'cheque.valor' => ['nullable', 'numeric', 'gt:0', 'max:9999999999', 'decimal:0,2'],
+        ];
+    }
+
+    private function cheque(array $dados): ?array
+    {
+        return is_array($dados['cheque'] ?? null) ? RegrasCheque::extrair($dados, 'cheque.') : null;
+    }
+
+    private function semCheque(array $dados): array
+    {
+        return array_diff_key($dados, ['cheque' => true]);
     }
 }

@@ -24,6 +24,8 @@ enum Permissao: string
     case VisualizarDadosBancariosFornecedores = 'visualizar_dados_bancarios_fornecedores';
     case VisualizarContasBancarias = 'visualizar_contas_bancarias';
     case VisualizarCentrosCustos = 'visualizar_centros_custos';
+    case ConferirCheques = 'conferir_cheques';
+    case VisualizarDocumentosCheques = 'visualizar_documentos_cheques';
 
     /** Perfis cujas permissões o administrador configura. */
     public const PERFIS_CONFIGURAVEIS = ['operador', 'consulta'];
@@ -44,6 +46,8 @@ enum Permissao: string
             self::RegistrarPagamentos => 'Registrar pagamento de despesas',
             self::RegistrarVendas => 'Registrar vendas',
             self::CadastrarProdutos => 'Cadastrar produtos',
+            self::ConferirCheques => 'Conferir cheques',
+            self::VisualizarDocumentosCheques => 'Ver CPF/CNPJ completo nos cheques',
             self::AutorizarAbatimentos => 'Autorizar abatimentos manuais',
             self::ConsultarFechamentos => 'Consultar fechamentos',
             self::EfetivarFechamentos => 'Efetivar fechamentos',
@@ -66,6 +70,8 @@ enum Permissao: string
             self::RegistrarPagamentos => 'Registrar e corrigir pagamentos. Desfazer um pagamento também exige permissão para alterar a despesa.',
             self::RegistrarVendas => 'Incluir, corrigir, receber e cancelar vendas de produtos.',
             self::CadastrarProdutos => 'Incluir produtos, mudar nome, preço sugerido e situação.',
+            self::ConferirCheques => 'Cadastrar e corrigir cheques, marcar como compensados ou devolvidos e excluí-los.',
+            self::VisualizarDocumentosCheques => 'Sem esta permissão o CPF/CNPJ do dono do cheque aparece mascarado.',
             self::AutorizarAbatimentos => 'Autorizar ou revogar o abatimento de despesas de confirmação manual.',
             self::ConsultarFechamentos => 'Ver prévias, histórico e valores pagos nos fechamentos.',
             self::EfetivarFechamentos => 'Efetivar o fechamento mensal. Exige consultar fechamentos.',
@@ -79,6 +85,7 @@ enum Permissao: string
             self::IncluirLancamentos, self::AlterarLancamentos, self::PagarLancamentos => 'Lançamentos',
             self::IncluirDespesas, self::AlterarDespesas, self::RegistrarPagamentos, self::AutorizarAbatimentos => 'Despesas',
             self::RegistrarVendas, self::CadastrarProdutos => 'Vendas',
+            self::ConferirCheques, self::VisualizarDocumentosCheques => 'Cheques',
             self::ConsultarFechamentos, self::EfetivarFechamentos => 'Fechamento mensal',
             self::VisualizarContasBancarias, self::VisualizarCentrosCustos => 'Financeiro',
         };

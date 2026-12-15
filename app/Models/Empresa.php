@@ -83,6 +83,11 @@ class Empresa extends Model
         return $this->hasMany(Venda::class);
     }
 
+    public function cheques(): HasMany
+    {
+        return $this->hasMany(Cheque::class);
+    }
+
     public function formasPagamento(): HasMany
     {
         return $this->hasMany(FormaPagamento::class);

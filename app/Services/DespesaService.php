@@ -18,11 +18,17 @@ class DespesaService
         'valor', 'fornecedor_id', 'categoria_id', 'data_competencia', 'descricao', 'status',
     ];
 
-    public function __construct(private ClassificacaoCentroCusto $classificacao) {}
+    public function __construct(
+        private ClassificacaoCentroCusto $classificacao,
+        private ChequeService $cheques,
+    ) {}
 
-    public function salvar(Empresa $empresa, User $usuario, array $dados, ?Despesa $despesa = null): Despesa
+    /**
+     * @param  array<string, mixed>|null  $cheque  dados do cheque emitido, quando a despesa é paga em cheque
+     */
+    public function salvar(Empresa $empresa, User $usuario, array $dados, ?Despesa $despesa = null, ?array $cheque = null): Despesa
     {
-        return DB::transaction(function () use ($empresa, $usuario, $dados, $despesa) {
+        return DB::transaction(function () use ($empresa, $usuario, $dados, $despesa, $cheque) {
             $empresa->travar();
 
             $despesa = $despesa?->exists
@@ -94,7 +100,19 @@ class DespesaService
 
             $despesa->save();
 
-            return $despesa->refresh();
+            // Despesa paga em cheque: conta como paga na entrega; o cheque fica para conferir.
+            $this->cheques->aplicarEmitido(
+                $empresa,
+                $usuario,
+                'despesa_id',
+                $despesa->id,
+                $despesa->status === 'pago' && ChequeService::formaEhCheque($empresa, $despesa->forma_pagamento_id),
+                ['valor' => $despesa->valor, 'pessoa_id' => $despesa->pessoa_id ?? $despesa->fornecedor_id],
+                $cheque,
+                exigir: $despesa->wasRecentlyCreated || $despesa->wasChanged(['status', 'forma_pagamento_id']),
+            );
+
+            return $despesa->refresh()->load('cheque');
         });
     }
 
@@ -104,7 +122,7 @@ class DespesaService
      *
      * @param  array{data_pagamento: string, forma_pagamento_id: ?string}  $pagamento
      */
-    public function registrarPagamento(Empresa $empresa, User $usuario, Despesa $despesa, array $pagamento): Despesa
+    public function registrarPagamento(Empresa $empresa, User $usuario, Despesa $despesa, array $pagamento, ?array $cheque = null): Despesa
     {
         if ($despesa->status === 'cancelado') {
             throw new RegraNegocioException('Despesas canceladas não podem receber pagamento.');
@@ -115,7 +133,7 @@ class DespesaService
             'status' => 'pago',
             'data_pagamento' => $pagamento['data_pagamento'],
             'forma_pagamento_id' => $pagamento['forma_pagamento_id'] ?? null,
-        ], $despesa);
+        ], $despesa, $cheque);
     }
 
     /**

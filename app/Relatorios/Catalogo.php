@@ -4,6 +4,7 @@ namespace App\Relatorios;
 
 use App\Models\Empresa;
 use App\Models\User;
+use App\Relatorios\Tipos\Cheques;
 use App\Relatorios\Tipos\ContasPagar;
 use App\Relatorios\Tipos\Despesas;
 use App\Relatorios\Tipos\DespesasCategoria;
@@ -27,6 +28,7 @@ class Catalogo
         Despesas::class,
         DespesasCategoria::class,
         ContasPagar::class,
+        Cheques::class,
         Vendas::class,
         VendasProdutos::class,
         FechamentoMensal::class,

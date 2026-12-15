@@ -14,9 +14,22 @@ use Illuminate\Support\Facades\DB;
  */
 class VendaService
 {
-    public function salvar(Empresa $empresa, User $usuario, array $dados, ?Venda $venda = null): Venda
+    public function __construct(private readonly ChequeService $cheques) {}
+
+    /** Cheques pendentes deixam a venda em aberto: valor que falta cobrir com novos cheques. */
+    private function valorSemCheque(Venda $venda): float
     {
-        return DB::transaction(function () use ($empresa, $usuario, $dados, $venda) {
+        $cobertos = $venda->cheques()->whereNull('devolvido_em')->sum('valor');
+
+        return max(0, round((float) $venda->valor_total - (float) $cobertos, 2));
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $cheque  dados do cheque quando a venda já paga foi em cheque
+     */
+    public function salvar(Empresa $empresa, User $usuario, array $dados, ?Venda $venda = null, ?array $cheque = null): Venda
+    {
+        return DB::transaction(function () use ($empresa, $usuario, $dados, $venda, $cheque) {
             $empresa->travar(exclusivo: true);
 
             if ($venda) {
@@ -35,6 +48,21 @@ class VendaService
             unset($dados['itens']);
 
             if (($dados['status'] ?? null) !== 'recebido') {
+                $dados['data_recebimento'] = null;
+            }
+
+            // Venda com cheques: quem decide se está paga é a compensação dos cheques.
+            $temCheques = $venda->exists && $venda->cheques()->exists();
+            $novoCheque = ! $temCheques && $dados['status'] === 'recebido'
+                && ChequeService::formaEhCheque($empresa, $dados['forma_pagamento_id'] ?? null);
+            if ($temCheques) {
+                $dados['status'] = $venda->status;
+                $dados['data_recebimento'] = $venda->data_recebimento?->toDateString();
+            } elseif ($novoCheque) {
+                if (! $cheque) {
+                    throw new RegraNegocioException('Pagamento em cheque: informe os dados do cheque.');
+                }
+                $dados['status'] = 'a_receber';
                 $dados['data_recebimento'] = null;
             }
 
@@ -58,13 +86,27 @@ class VendaService
             $venda->valor_total = $venda->itens()->sum('valor');
             $venda->save();
 
+            if ($novoCheque) {
+                $this->cheques->registrarRecebido($empresa, $usuario, [
+                    ...$cheque,
+                    'valor' => $cheque['valor'] ?? $venda->valor_total,
+                    'venda_id' => $venda->id,
+                ]);
+            } elseif ($temCheques) {
+                $this->cheques->sincronizarVenda($venda);
+            }
+
             return $this->completa($venda);
         });
     }
 
-    public function receber(Empresa $empresa, Venda $venda, array $dados): Venda
+    /**
+     * @param  array<string, mixed>|null  $cheque  obrigatório quando a forma é cheque: a venda
+     *                                             continua a receber até a compensação
+     */
+    public function receber(Empresa $empresa, Venda $venda, array $dados, ?User $usuario = null, ?array $cheque = null): Venda
     {
-        return DB::transaction(function () use ($empresa, $venda, $dados) {
+        return DB::transaction(function () use ($empresa, $venda, $dados, $usuario, $cheque) {
             $empresa->travar();
             $venda = $empresa->vendas()->lockForUpdate()->findOrFail($venda->id);
             if ($venda->status !== 'a_receber') {
@@ -73,6 +115,25 @@ class VendaService
             if ($dados['data_recebimento'] < $venda->data_venda->toDateString()) {
                 throw new RegraNegocioException('O pagamento não pode ser antes da data da venda.');
             }
+
+            if (ChequeService::formaEhCheque($empresa, $dados['forma_pagamento_id'] ?? null)) {
+                if (! $cheque || ! $usuario) {
+                    throw new RegraNegocioException('Pagamento em cheque: informe os dados do cheque.');
+                }
+                $venda->forceFill(['forma_pagamento_id' => $dados['forma_pagamento_id']])->save();
+                $this->cheques->registrarRecebido($empresa, $usuario, [
+                    ...$cheque,
+                    'valor' => $cheque['valor'] ?? ($this->valorSemCheque($venda) ?: $venda->valor_total),
+                    'venda_id' => $venda->id,
+                ]);
+
+                return $this->completa($venda);
+            }
+
+            if ($venda->cheques()->whereNull('devolvido_em')->whereNull('compensado_em')->exists()) {
+                throw new RegraNegocioException('Esta venda tem cheque aguardando compensação. Marque o cheque em Cheques ou registre a devolução antes.');
+            }
+
             $venda->forceFill([
                 'status' => 'recebido',
                 'data_recebimento' => $dados['data_recebimento'],
@@ -99,6 +160,9 @@ class VendaService
 
     public function completa(Venda $venda): Venda
     {
-        return $venda->refresh()->load(['itens.produto:id,codigo,nome,unidade', 'cliente:id,codigo,nome', 'formaPagamento:id,nome']);
+        return $venda->refresh()->load(['itens.produto:id,codigo,nome,unidade', 'cliente:id,codigo,nome', 'formaPagamento:id,nome', 'cheques:'.self::CAMPOS_CHEQUE]);
     }
+
+    /** Campos dos cheques que acompanham a venda (sem o documento do titular). */
+    public const CAMPOS_CHEQUE = 'id,venda_id,tipo,numero,valor,data_bom_para,compensado_em,devolvido_em';
 }
