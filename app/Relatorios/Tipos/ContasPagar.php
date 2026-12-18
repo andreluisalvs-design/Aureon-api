@@ -43,7 +43,7 @@ class ContasPagar extends Relatorio
             ['chave' => 'vencimento_ate', 'rotulo' => 'Vencimento até', 'tipo' => 'data'],
             ['chave' => 'categoria_id', 'rotulo' => 'Categoria', 'tipo' => 'categoria'],
             $this->campoPessoa(),
-            $this->campoTipoPessoa(),
+            $this->campoTipoPessoa($empresa),
             $this->campoCentro(),
         ];
     }
@@ -56,7 +56,7 @@ class ContasPagar extends Relatorio
             'categoria_id' => $this->regraCategoria($empresa),
             'pessoa_id' => $this->regraFornecedor($empresa),
             'fornecedor_id' => $this->regraFornecedor($empresa),
-            'tipo_pessoa' => $this->regraTipoPessoa(),
+            'tipo_pessoa' => $this->regraTipoPessoa($empresa),
             'centro_custo_id' => $this->regraCentro($empresa),
         ];
     }
@@ -117,7 +117,7 @@ class ContasPagar extends Relatorio
                 ['rotulo' => 'Vencimento até', 'valor' => $this->data($filtros['vencimento_ate'] ?? null)],
                 $this->filtroCategoria($empresa, $filtros['categoria_id'] ?? null),
                 $this->filtroFornecedor($empresa, $filtros['pessoa_id'] ?? $filtros['fornecedor_id'] ?? null, 'Pessoa'),
-                $this->filtroTipoPessoa($filtros['tipo_pessoa'] ?? null),
+                $this->filtroTipoPessoa($empresa, $filtros['tipo_pessoa'] ?? null),
                 $this->filtroCentro($empresa, $filtros['centro_custo_id'] ?? null),
             ],
             colunas: [

@@ -49,7 +49,7 @@ class Despesas extends Relatorio
             ['chave' => 'situacao', 'rotulo' => 'Situação', 'tipo' => 'select', 'opcoes' => $this->opcoes(self::SITUACOES), 'padrao' => 'ativas'],
             ['chave' => 'categoria_id', 'rotulo' => 'Categoria', 'tipo' => 'categoria'],
             $this->campoPessoa(),
-            $this->campoTipoPessoa(),
+            $this->campoTipoPessoa($empresa),
             $this->campoCentro(),
         ];
     }
@@ -62,7 +62,7 @@ class Despesas extends Relatorio
             'categoria_id' => $this->regraCategoria($empresa),
             'pessoa_id' => $this->regraFornecedor($empresa),
             'fornecedor_id' => $this->regraFornecedor($empresa),
-            'tipo_pessoa' => $this->regraTipoPessoa(),
+            'tipo_pessoa' => $this->regraTipoPessoa($empresa),
             'centro_custo_id' => $this->regraCentro($empresa),
         ];
     }
@@ -112,7 +112,7 @@ class Despesas extends Relatorio
                 ['rotulo' => 'Situação', 'valor' => self::SITUACOES[$situacao]],
                 $this->filtroCategoria($empresa, $filtros['categoria_id'] ?? null),
                 $this->filtroFornecedor($empresa, $filtros['pessoa_id'] ?? $filtros['fornecedor_id'] ?? null, 'Pessoa'),
-                $this->filtroTipoPessoa($filtros['tipo_pessoa'] ?? null),
+                $this->filtroTipoPessoa($empresa, $filtros['tipo_pessoa'] ?? null),
                 $this->filtroCentro($empresa, $filtros['centro_custo_id'] ?? null),
             ],
             colunas: [

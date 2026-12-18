@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\ProdutoController;
 use App\Http\Controllers\Api\ReciboLancamentoController;
 use App\Http\Controllers\Api\ReciboVendaController;
 use App\Http\Controllers\Api\RelatorioController;
+use App\Http\Controllers\Api\TipoPessoaController;
 use App\Http\Controllers\Api\UsuarioController;
 use App\Http\Controllers\Api\VendaController;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +60,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
             // Relatórios: abertos a quem acessa a empresa (alguns exigem permissão própria)
             Route::get('relatorios', [RelatorioController::class, 'index']);
             Route::get('relatorios/{relatorio}', [RelatorioController::class, 'show']);
+            Route::get('tipos-pessoa', [TipoPessoaController::class, 'index']);
             Route::get('fornecedores', [FornecedorController::class, 'index']);
             Route::get('fornecedores/{fornecedor}', [FornecedorController::class, 'show']);
             Route::get('lancamentos', [LancamentoController::class, 'index']);
@@ -91,6 +93,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::post('fornecedores', [FornecedorController::class, 'store'])
                 ->middleware($permissao('incluir_fornecedores'));
             Route::put('fornecedores/{fornecedor}', [FornecedorController::class, 'update'])
+                ->middleware($permissao('editar_fornecedores'));
+            Route::delete('fornecedores/{fornecedor}/precos/{preco}', [FornecedorController::class, 'excluirPreco'])
+                ->whereUuid(['fornecedor', 'preco'])
                 ->middleware($permissao('editar_fornecedores'));
             Route::post('lancamentos', [LancamentoController::class, 'store'])
                 ->middleware($permissao('incluir_lancamentos'));
@@ -131,6 +136,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
             // Configurações e permissões dos perfis: administrador (ou master)
             Route::middleware('can:administrar,empresa')->group(function () {
                 Route::post('categorias-despesas', [CategoriaDespesaController::class, 'store']);
+                Route::post('tipos-pessoa', [TipoPessoaController::class, 'store']);
+                Route::put('tipos-pessoa/{tipo}', [TipoPessoaController::class, 'update'])->whereUuid('tipo');
+                Route::delete('tipos-pessoa/{tipo}', [TipoPessoaController::class, 'destroy'])->whereUuid('tipo');
                 Route::put('categorias-despesas/{categoria}', [CategoriaDespesaController::class, 'update']);
                 Route::post('formas-pagamento', [FormaPagamentoController::class, 'store']);
                 Route::put('formas-pagamento/{forma}', [FormaPagamentoController::class, 'update']);

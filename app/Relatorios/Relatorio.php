@@ -177,15 +177,25 @@ abstract class Relatorio
     /**
      * @return array<string, mixed>
      */
-    protected function campoTipoPessoa(): array
+    protected function campoTipoPessoa(Empresa $empresa): array
     {
         return [
             'chave' => 'tipo_pessoa',
             'rotulo' => 'Tipo de pessoa',
             'tipo' => 'select',
-            'opcoes' => $this->opcoes(['' => 'Todos os tipos', ...Fornecedor::NOMES_TIPOS]),
+            'opcoes' => $this->opcoes(['' => 'Todos os tipos', ...$this->nomesTiposPessoa($empresa)]),
             'padrao' => '',
         ];
+    }
+
+    /**
+     * Nome de cada tipo de pessoa da empresa, pela chave.
+     *
+     * @return array<string, string>
+     */
+    protected function nomesTiposPessoa(Empresa $empresa): array
+    {
+        return $empresa->tiposPessoa()->pluck('nome', 'chave')->all();
     }
 
     /**
@@ -201,9 +211,9 @@ abstract class Relatorio
     /**
      * @return array<int, mixed>
      */
-    protected function regraTipoPessoa(): array
+    protected function regraTipoPessoa(Empresa $empresa): array
     {
-        return ['nullable', Rule::in(Fornecedor::TIPOS)];
+        return ['nullable', Rule::in(array_keys($this->nomesTiposPessoa($empresa)))];
     }
 
     /**
@@ -258,9 +268,9 @@ abstract class Relatorio
     /**
      * @return array{rotulo: string, valor: string}
      */
-    protected function filtroTipoPessoa(?string $tipo): array
+    protected function filtroTipoPessoa(Empresa $empresa, ?string $tipo): array
     {
-        return ['rotulo' => 'Tipo de pessoa', 'valor' => Fornecedor::NOMES_TIPOS[$tipo ?? ''] ?? 'Todos'];
+        return ['rotulo' => 'Tipo de pessoa', 'valor' => $this->nomesTiposPessoa($empresa)[$tipo ?? ''] ?? 'Todos'];
     }
 
     /** "CODIGO - Nome" do centro, ou travessão quando não há centro. */
