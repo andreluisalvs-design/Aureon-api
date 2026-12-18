@@ -28,6 +28,14 @@ class Empresa extends Model
             foreach (Permissao::padroes() as $perfil => $permissoes) {
                 $empresa->definirPermissoes($perfil, $permissoes);
             }
+            // Os tipos de pessoa padrão (o produtor é do sistema).
+            foreach (TipoPessoa::PADROES as $ordem => [$chave, $nome, $sistema]) {
+                $empresa->tiposPessoa()->create(['chave' => $chave, 'nome' => $nome, 'sistema' => $sistema, 'ordem' => $ordem + 1]);
+            }
+            // E com os produtos da casa, por kg.
+            foreach (Produto::PADROES as [$codigo, $nome]) {
+                $empresa->produtos()->create(['codigo' => $codigo, 'nome' => $nome, 'unidade' => 'kg']);
+            }
         });
     }
 
@@ -49,6 +57,12 @@ class Empresa extends Model
         return $this->hasMany(UsuarioEmpresa::class);
     }
 
+    /** Tipos do cadastro de pessoas desta empresa. */
+    public function tiposPessoa(): HasMany
+    {
+        return $this->hasMany(TipoPessoa::class)->orderBy('ordem')->orderBy('nome');
+    }
+
     public function fornecedores(): HasMany
     {
         return $this->hasMany(Fornecedor::class);
@@ -67,6 +81,21 @@ class Empresa extends Model
     public function categoriasDespesas(): HasMany
     {
         return $this->hasMany(CategoriaDespesa::class);
+    }
+
+    public function produtos(): HasMany
+    {
+        return $this->hasMany(Produto::class);
+    }
+
+    public function vendas(): HasMany
+    {
+        return $this->hasMany(Venda::class);
+    }
+
+    public function cheques(): HasMany
+    {
+        return $this->hasMany(Cheque::class);
     }
 
     public function formasPagamento(): HasMany

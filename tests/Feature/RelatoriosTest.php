@@ -197,6 +197,9 @@ class RelatoriosTest extends TestCase
 
         $this->getJson($this->url('fechamento-mensal', '?competencia=2026-11-01'))
             ->assertUnprocessable()->assertJsonValidationErrors('competencia');
+
+        // O título tem "/" (Outubro/2026), que o Excel não aceita no nome da aba.
+        $this->get($this->url('fechamento-mensal', '?competencia=2026-10-01&formato=xlsx'))->assertOk();
     }
 
     public function test_fornecedores_filtra_por_situacao(): void
@@ -223,7 +226,7 @@ class RelatoriosTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
 
-        $this->assertStringContainsString('producao-por-fornecedor-laticinio-teste-2026-12-09.pdf', $resposta->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('producao-por-produtor-laticinio-teste-2026-12-09.pdf', $resposta->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('%PDF', $resposta->getContent());
     }
 
@@ -243,7 +246,7 @@ class RelatoriosTest extends TestCase
         $planilha = $zip->getFromName('xl/worksheets/sheet1.xml');
         $zip->close();
 
-        $this->assertStringContainsString('Produção por fornecedor', $planilha);
+        $this->assertStringContainsString('Produção por produtor', $planilha);
         $this->assertStringContainsString('Laticínio Teste', $planilha);
         $this->assertStringContainsString('26/11/2026 a 25/12/2026', $planilha);
         $this->assertStringContainsString('<v>400</v>', $planilha);

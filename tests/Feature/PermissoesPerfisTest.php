@@ -38,9 +38,10 @@ class PermissoesPerfisTest extends TestCase
         $this->getJson($this->url())
             ->assertOk()
             ->assertJsonCount(count(Permissao::cases()), 'catalogo')
-            ->assertJsonPath('catalogo.10.chave', 'visualizar_dados_bancarios_fornecedores')
-            ->assertJsonPath('catalogo.9.chave', 'efetivar_fechamentos')
-            ->assertJsonPath('catalogo.9.exige', 'consultar_fechamentos')
+            ->assertJsonPath('catalogo.4.chave', 'pagar_lancamentos')
+            ->assertJsonPath('catalogo.13.chave', 'visualizar_dados_bancarios_fornecedores')
+            ->assertJsonPath('catalogo.12.chave', 'efetivar_fechamentos')
+            ->assertJsonPath('catalogo.12.exige', 'consultar_fechamentos')
             ->assertJsonPath('perfis.operador', [
                 'editar_fornecedores',
                 'incluir_despesas',

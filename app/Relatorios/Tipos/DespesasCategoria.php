@@ -35,12 +35,12 @@ class DespesasCategoria extends Relatorio
 
     public function filtros(Empresa $empresa): array
     {
-        return $this->filtrosPeriodo('Competência de', 'Competência até');
+        return [...$this->filtrosPeriodo('Competência de', 'Competência até'), $this->campoCentro()];
     }
 
     public function regras(Empresa $empresa): array
     {
-        return $this->regrasPeriodo();
+        return [...$this->regrasPeriodo(), 'centro_custo_id' => $this->regraCentro($empresa)];
     }
 
     public function gerar(Empresa $empresa, array $filtros): Resultado
@@ -50,6 +50,7 @@ class DespesasCategoria extends Relatorio
             ->where('d.empresa_id', $empresa->id)
             ->where('d.status', '!=', 'cancelado')
             ->whereBetween('d.data_competencia', [$filtros['inicio'], $filtros['fim']])
+            ->tap(fn ($q) => $this->aplicarCentro($q, 'd.centro_custo_id', $filtros['centro_custo_id'] ?? null))
             ->groupBy('c.id', 'c.nome', 'c.tipo')
             ->get([
                 'c.nome', 'c.tipo',
@@ -77,7 +78,7 @@ class DespesasCategoria extends Relatorio
         return new Resultado(
             titulo: $this->titulo(),
             empresa: $empresa->nome,
-            filtros: [$this->filtroPeriodo($filtros, 'Competência'), ['rotulo' => 'Situação', 'valor' => 'Pendentes e pagas']],
+            filtros: [$this->filtroPeriodo($filtros, 'Competência'), ['rotulo' => 'Situação', 'valor' => 'Pendentes e pagas'], $this->filtroCentro($empresa, $filtros['centro_custo_id'] ?? null)],
             colunas: [
                 new Coluna('categoria', 'Categoria', 'texto', 28),
                 new Coluna('tipo', 'Classificação', 'texto', 14),

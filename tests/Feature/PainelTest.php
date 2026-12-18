@@ -133,4 +133,37 @@ class PainelTest extends TestCase
             ->assertJsonPath('0.litros', '1000.000')
             ->assertJsonPath('0.competencia_fechada', false);
     }
+
+    public function test_janela_soma_os_ultimos_ciclos_completos_e_compara_com_os_anteriores(): void
+    {
+        $this->lancar('2026-11-26', '2026-12-08', 999);  // ciclo atual: fica de fora
+        $this->lancar('2026-10-26', '2026-11-10', 1000); // novembro
+        $this->lancar('2026-09-26', '2026-10-10', 800);  // outubro
+        $this->lancar('2026-08-26', '2026-09-10', 600);  // setembro
+        $this->lancar('2026-07-26', '2026-08-10', 500);  // agosto: só entra na comparação de 3 ciclos
+        $this->lancar('2025-12-26', '2026-01-10', 100);  // janeiro
+        $categoria = CategoriaDespesa::factory()->for($this->empresa)->create();
+        Despesa::factory()->for($this->empresa)->for($categoria, 'categoria')->create(['data_competencia' => '2026-10-05', 'valor' => 250, 'status' => 'pendente']);
+        Despesa::factory()->for($this->empresa)->for($categoria, 'categoria')->create(['data_competencia' => '2026-10-06', 'valor' => 90, 'status' => 'cancelado']);
+        Despesa::factory()->for($this->empresa)->for($categoria, 'categoria')->create(['data_competencia' => '2026-07-01', 'valor' => 40, 'status' => 'pago', 'data_pagamento' => '2026-07-02']);
+        $this->logarNaEmpresa($this->empresa, 'consulta');
+
+        $this->getJson($this->url('?ciclos=3'))
+            ->assertOk()
+            ->assertJsonPath('janela.competencia_inicial', '2026-09-01')
+            ->assertJsonPath('janela.competencia_final', '2026-11-01')
+            ->assertJsonPath('janela.litros', '2400.000')
+            ->assertJsonPath('janela.valor_bruto', '4800.00')
+            ->assertJsonPath('janela.litros_antes', '500.000')
+            ->assertJsonPath('janela.ciclos_com_entrega', 3)
+            ->assertJsonPath('janela.fornecedores_com_entrega', 1)
+            ->assertJsonPath('janela.despesas', '250.00');
+
+        $this->getJson($this->url('?ciclos=12'))
+            ->assertJsonPath('janela.competencia_inicial', '2025-12-01')
+            ->assertJsonPath('janela.litros', '3000.000')
+            ->assertJsonPath('janela.litros_antes', '0.000')
+            ->assertJsonPath('janela.ciclos_com_entrega', 5)
+            ->assertJsonPath('janela.despesas', '290.00');
+    }
 }

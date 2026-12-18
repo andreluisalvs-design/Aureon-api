@@ -6,9 +6,15 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
-/** CNPJ com 14 dígitos (sem máscara) e dígitos verificadores válidos. */
+/**
+ * CNPJ sem máscara com dígitos verificadores válidos.
+ * Com $alfanumerico, aceita também o CNPJ alfanumérico da Receita Federal
+ * (a partir de julho de 2026): 12 posições com dígitos ou letras maiúsculas + 2 dígitos.
+ */
 class Cnpj implements ValidationRule
 {
+    public function __construct(private bool $alfanumerico = false) {}
+
     /**
      * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
@@ -21,7 +27,8 @@ class Cnpj implements ValidationRule
 
     private function valido(string $cnpj): bool
     {
-        if (preg_match('/^\d{14}$/', $cnpj) !== 1 || preg_match('/^(\d)\1{13}$/', $cnpj) === 1) {
+        $formato = $this->alfanumerico ? '/^[0-9A-Z]{12}\d{2}$/D' : '/^\d{14}$/D';
+        if (preg_match($formato, $cnpj) !== 1 || preg_match('/^(\d)\1{13}$/D', $cnpj) === 1) {
             return false;
         }
 
@@ -30,7 +37,8 @@ class Cnpj implements ValidationRule
             $peso = $posicao - 7;
 
             for ($i = 0; $i < $posicao; $i++) {
-                $soma += (int) $cnpj[$i] * $peso;
+                // Valor de cada posição = código ASCII - 48 (dígitos valem 0 a 9, letras de 17 a 42).
+                $soma += (ord($cnpj[$i]) - 48) * $peso;
                 $peso = $peso === 2 ? 9 : $peso - 1;
             }
 

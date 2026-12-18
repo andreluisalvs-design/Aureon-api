@@ -15,17 +15,23 @@ class LancamentoController extends Controller
 {
     public function __construct(private LancamentoService $servico) {}
 
-    /** Filtros opcionais: fornecedor_id, inicio e fim (lançamentos que cruzam o intervalo). */
+    /**
+     * Filtros opcionais: fornecedor_id, inicio e fim (lançamentos que cruzam o intervalo)
+     * e situacao do pagamento (a_pagar ou pago).
+     */
     public function index(Request $request, Empresa $empresa): JsonResponse
     {
         $filtros = $request->validate([
             'fornecedor_id' => ['nullable', 'uuid'],
             'inicio' => ['nullable', 'date_format:Y-m-d'],
             'fim' => ['nullable', 'date_format:Y-m-d'],
+            'situacao' => ['nullable', 'in:a_pagar,pago'],
         ]);
 
         $lancamentos = $empresa->lancamentos()
-            ->with('centroCusto:id,codigo,nome')
+            ->with(['centroCusto:id,codigo,nome', 'pagamento.formaPagamento:id,nome', 'pagamento.banco:id,codigo,nome', 'cheque'])
+            ->when(($filtros['situacao'] ?? null) === 'pago', fn ($q) => $q->has('pagamento'))
+            ->when(($filtros['situacao'] ?? null) === 'a_pagar', fn ($q) => $q->doesntHave('pagamento'))
             ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('fornecedor_id', $id))
             ->when($filtros['inicio'] ?? null, fn ($q, $data) => $q->where('periodo_fim', '>=', $data))
             ->when($filtros['fim'] ?? null, fn ($q, $data) => $q->where('periodo_inicio', '<=', $data))

@@ -30,7 +30,7 @@ class FechamentoMensal extends Relatorio
 
     public function descricao(): string
     {
-        return 'Valores de cada fornecedor em um fechamento efetivado: litros, bruto, créditos, descontos, abatimentos e líquido pago.';
+        return 'Valores de cada produtor em um fechamento efetivado: litros, bruto, créditos, descontos, abatimentos e líquido pago.';
     }
 
     public function grupo(): string
@@ -56,7 +56,7 @@ class FechamentoMensal extends Relatorio
                 'opcoes' => $competencias->map(fn ($c) => ['valor' => $c->toDateString(), 'rotulo' => $this->mes($c->toDateString())])->values()->all(),
                 'padrao' => $competencias->first()?->toDateString(),
             ],
-            ['chave' => 'fornecedor_id', 'rotulo' => 'Fornecedor', 'tipo' => 'fornecedor'],
+            $this->campoProdutor(),
         ];
     }
 
@@ -75,12 +75,23 @@ class FechamentoMensal extends Relatorio
     {
         $fechamento = $this->fechados($empresa)->firstWhere(fn (Fechamento $f) => $f->competencia->toDateString() === $filtros['competencia']);
 
+        // Quanto já foi pago a cada produtor pelos lançamentos deste fechamento.
+        $pagos = DB::table('fechamentos_fornecedores as ff')
+            ->join('fechamentos_lancamentos as fl', 'fl.fechamento_fornecedor_id', '=', 'ff.id')
+            ->join('pagamentos_lancamentos as p', 'p.lancamento_id', '=', 'fl.lancamento_id')
+            ->where('ff.fechamento_id', $fechamento->id)
+            ->groupBy('ff.fornecedor_id')
+            ->selectRaw('ff.fornecedor_id, SUM(p.valor) AS pago')
+            ->pluck('pago', 'fornecedor_id');
+
         $linhas = DB::table('fechamentos_fornecedores')
             ->where('fechamento_id', $fechamento->id)
             ->when($filtros['fornecedor_id'] ?? null, fn ($q, $id) => $q->where('fornecedor_id', $id))
             ->orderBy('fornecedor_codigo')
             ->get()
             ->map(fn ($f) => [
+                'pago' => $pago = round((float) ($pagos[$f->fornecedor_id] ?? 0), 2),
+                'saldo' => round((float) $f->valor_liquido - $pago, 2),
                 'codigo' => $f->fornecedor_codigo,
                 'fornecedor' => $f->fornecedor_nome,
                 'lancamentos' => (int) $f->quantidade_lancamentos,
@@ -106,14 +117,16 @@ class FechamentoMensal extends Relatorio
             ],
             colunas: [
                 new Coluna('codigo', 'Cód.', 'texto', 8),
-                new Coluna('fornecedor', 'Fornecedor', 'texto', 30),
+                new Coluna('fornecedor', 'Produtor', 'texto', 24),
                 new Coluna('lancamentos', 'Lanç.', 'inteiro', 8),
                 new Coluna('litros', 'Litros', 'litros', 13),
                 new Coluna('bruto', 'Bruto', 'moeda', 14),
                 new Coluna('creditos', 'Créditos', 'moeda', 13),
                 new Coluna('descontos', 'Descontos', 'moeda', 13),
                 new Coluna('abatimentos', 'Abatimentos', 'moeda', 13),
-                new Coluna('liquido', 'Líquido', 'moeda', 15),
+                new Coluna('liquido', 'Líquido', 'moeda', 14),
+                new Coluna('pago', 'Pago', 'moeda', 14),
+                new Coluna('saldo', 'Saldo a pagar', 'moeda', 14),
             ],
             linhas: $linhas,
             totais: [
@@ -125,12 +138,15 @@ class FechamentoMensal extends Relatorio
                 'descontos' => round($soma('descontos'), 2),
                 'abatimentos' => round($soma('abatimentos'), 2),
                 'liquido' => round($soma('liquido'), 2),
+                'pago' => round($soma('pago'), 2),
+                'saldo' => round($soma('saldo'), 2),
             ],
             resumo: [
-                ['rotulo' => 'Fornecedores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
+                ['rotulo' => 'Produtores', 'valor' => count($linhas), 'tipo' => 'inteiro'],
                 ['rotulo' => 'Litros', 'valor' => $soma('litros'), 'tipo' => 'litros'],
                 ['rotulo' => 'Abatimentos', 'valor' => round($soma('abatimentos'), 2), 'tipo' => 'moeda'],
-                ['rotulo' => 'Líquido pago', 'valor' => round($soma('liquido'), 2), 'tipo' => 'moeda'],
+                ['rotulo' => 'Líquido', 'valor' => round($soma('liquido'), 2), 'tipo' => 'moeda'],
+                ['rotulo' => 'Saldo a pagar', 'valor' => round($soma('saldo'), 2), 'tipo' => 'moeda'],
             ],
             paisagem: true,
         );

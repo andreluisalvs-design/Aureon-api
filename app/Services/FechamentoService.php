@@ -95,10 +95,10 @@ class FechamentoService
             ->selectRaw('
                 lancamentos.fornecedor_id,
                 COUNT(lancamentos.id) AS quantidade_lancamentos,
-                SUM(lancamentos.quantidade_litros) AS total_litros,
-                SUM(ROUND(lancamentos.quantidade_litros * lancamentos.preco_litro, 2)) AS valor_bruto,
+                SUM(lancamentos.total_litros) AS total_litros,
+                SUM(lancamentos.valor_bruto) AS valor_bruto,
                 SUM(lancamentos.creditos) AS total_creditos,
-                SUM(lancamentos.descontos) AS descontos_lancamentos
+                SUM(lancamentos.total_descontos) AS descontos_lancamentos
             ')
             ->groupBy('lancamentos.fornecedor_id');
 
@@ -211,7 +211,6 @@ class FechamentoService
             // O valor bruto é arredondado no banco, igual à prévia, para os totais baterem.
             $lancamentos = $this->lancamentosDisponiveis($empresa, $competencia)
                 ->select('lancamentos.*')
-                ->selectRaw('ROUND(lancamentos.quantidade_litros * lancamentos.preco_litro, 2) AS valor_bruto')
                 ->get()
                 ->groupBy('fornecedor_id');
             $despesas = $this->despesasElegiveis($empresa, $competencia)
@@ -250,11 +249,11 @@ class FechamentoService
                         'lancamento_id' => $lancamento->id,
                         'periodo_inicio' => $lancamento->periodo_inicio,
                         'periodo_fim' => $lancamento->periodo_fim,
-                        'quantidade_litros' => $lancamento->quantidade_litros,
+                        'quantidade_litros' => $lancamento->total_litros,
                         'preco_litro' => $lancamento->preco_litro,
                         'valor_bruto' => $lancamento->valor_bruto,
                         'creditos' => $lancamento->creditos,
-                        'descontos' => $lancamento->descontos,
+                        'descontos' => $lancamento->total_descontos,
                     ]);
                 }
 
